@@ -1,78 +1,628 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   ArrowUpRight, 
   Download, 
   MapPin, 
-  Twitter, 
-  Linkedin, 
+  Linkedin,
   Copy,
   Phone,
   Github,
   ArrowLeft,
-  X,
-  CheckCircle2,
-  Cpu
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { 
   PROJECTS, 
-  EXPERIENCE, 
-  EDUCATION, 
-  STACK, 
+  EXPERIENCE,
+  EDUCATION,
+  STACK,
   AWARDS, 
   RECOMMENDATIONS, 
   ARTICLES 
 } from './constants';
-import { Project } from './types';
+import { Routes, Route, Link, useParams, useLocation } from 'react-router-dom';
+import { Project, StackTool } from './types';
+import { BRAND } from './utils/brandIcons';
+import { SOCIAL_PROFILES, SITE_LAST_MODIFIED } from './config';
 
-const ProjectCard: React.FC<{ project: Project; onSelect: (project: Project) => void }> = ({ project, onSelect }) => (
-  <div className="group block bg-card rounded-xl overflow-hidden border border-border hover:border-zinc-800 hover:bg-zinc-900/10 transition-all duration-300 flex flex-col h-full">
-    <div className="aspect-[16/10] bg-zinc-800 relative overflow-hidden shrink-0">
-      <img src={project.imageUrl} alt={project.title} className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500" />
-      <div className="absolute inset-0 bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+/** "a, b and c" — reads as prose in the summary sentence instead of a raw list. */
+const listPhrase = (items: string[]): string =>
+  items.length <= 1
+    ? items.join('')
+    : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+
+/** "a"/"an" by leading vowel sound, so "an Agentic AI system" reads correctly. */
+const article = (word: string): string => (/^[aeiou]/i.test(word) ? 'an' : 'a');
+
+/**
+ * Full-page case study for a single project.
+ *
+ * Structured for AI answer engines as much as for humans:
+ *  - a self-contained summary in the first 30% of the page, since roughly 44%
+ *    of AI citations are drawn from that region and an extracted passage has
+ *    to make sense without the surrounding page;
+ *  - question-shaped H2s, which match how people actually phrase queries;
+ *  - a visible "last updated" date, because recency weighs heavily in AI
+ *    citation selection;
+ *  - links to sibling projects so no case study is a crawl dead end.
+ */
+const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
+  const related = PROJECTS.filter(
+    (p) => p.category === project.category && p.slug !== project.slug
+  ).slice(0, 3);
+
+  return (
+    <div className="max-w-[850px] mx-auto px-4 sm:px-6 py-12 md:py-20 flex flex-col gap-10 sm:gap-12">
+      {/* A real link, not history.back(): a visitor arriving straight from search
+          or an AI citation has no history to go back to. */}
+      <Link
+        to="/projects"
+        className="flex items-center gap-2 text-sm text-secondary hover:text-white transition-colors w-fit group p-2 -ml-2"
+      >
+        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+        <span>All projects</span>
+      </Link>
+
+      <header className="flex flex-col gap-4">
+        <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest bg-zinc-900 border border-border px-3 py-1 rounded-full w-fit">
+          {project.category}
+        </span>
+        <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight leading-tight">{project.title}</h1>
+
+        {/* The citable summary block. Self-contained on purpose: everything an
+            engine needs to quote this project sits in one paragraph. */}
+        <p className="text-base sm:text-lg text-zinc-300 leading-relaxed">
+          <strong className="font-semibold text-white">{project.title}</strong> is {article(project.category)}{' '}
+          {project.category} system built by Alyan Ali using {listPhrase(project.techStack)}. {project.outcome}
+        </p>
+
+        <div className="flex flex-wrap gap-2">
+          {project.techStack.map((tech) => (
+            <span
+              key={tech}
+              className="px-3 py-1.5 bg-zinc-900 border border-border rounded-lg text-xs sm:text-sm font-medium text-zinc-300"
+            >
+              {tech}
+            </span>
+          ))}
+        </div>
+
+        <p className="text-xs text-tertiary font-mono">Last updated {SITE_LAST_MODIFIED}</p>
+      </header>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-base sm:text-lg font-semibold text-white">
+          What problem did {project.title} solve?
+        </h2>
+        <p className="text-sm sm:text-base text-secondary leading-relaxed">{project.problem}</p>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-base sm:text-lg font-semibold text-white">How I built it</h2>
+        <ul className="flex flex-col gap-2.5">
+          {project.whatIBuilt.map((feature, idx) => (
+            <li key={idx} className="flex items-start gap-3 text-sm sm:text-base text-secondary">
+              <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 mt-2 shrink-0" />
+              <span className="leading-relaxed">{feature}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-base sm:text-lg font-semibold text-white">What was the result?</h2>
+        <p className="text-sm sm:text-base text-secondary leading-relaxed p-4 bg-zinc-900/30 rounded-xl border border-border/80">
+          {project.outcome}
+        </p>
+      </section>
+
+      {related.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-base sm:text-lg font-semibold text-white">Related {project.category} projects</h2>
+          <ul className="flex flex-col gap-2">
+            {related.map((p) => (
+              <li key={p.slug}>
+                <Link
+                  to={`/projects/${p.slug}`}
+                  className="text-sm sm:text-base text-secondary hover:text-white transition-colors inline-flex items-center gap-1.5 group"
+                >
+                  {p.title}
+                  <ArrowUpRight className="w-3.5 h-3.5 text-tertiary group-hover:text-white transition-colors" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <footer className="flex justify-between items-center gap-4 text-xs sm:text-sm text-tertiary pt-8 border-t border-border">
+        <p>© Copyright 2025 Alyan Ali</p>
+      </footer>
     </div>
-    <div className="p-3.5 sm:p-4 flex flex-col flex-grow justify-between">
-      <div className="flex items-start justify-between mb-3">
-        <div className="pr-2">
-          <h3 className="font-medium text-sm sm:text-base text-primary group-hover:text-white transition-colors line-clamp-1">{project.title}</h3>
-          <p className="text-[11px] sm:text-xs text-zinc-400 mt-0.5">{project.category}</p>
+  );
+};
+
+/**
+ * Combined Experience / Education timeline. Both lists feed one vertical rail
+ * so the reader sees a single chronology instead of two competing sections.
+ */
+const Timeline: React.FC = () => {
+  const entries = [
+    // Experience keeps its bulleted achievements; education stays a single
+    // paragraph, exactly as each rendered before they shared one rail.
+    ...EXPERIENCE.map((job) => ({
+      period: job.period,
+      heading: job.company,
+      sub: job.role,
+      points: job.description,
+      bulleted: true
+    })),
+    ...EDUCATION.map((edu) => ({
+      period: edu.period,
+      heading: edu.degree,
+      sub: edu.institution,
+      points: [edu.description],
+      bulleted: false
+    }))
+  ];
+
+  if (entries.length === 0) return null;
+
+  return (
+    <section>
+      <div className="flex items-center gap-4 mb-8">
+        <h2 className="text-lg sm:text-xl font-medium whitespace-nowrap">Experience / Education</h2>
+        <div className="h-px flex-grow bg-border" />
+      </div>
+
+      <ol className="relative flex flex-col gap-10 sm:gap-12">
+        {/* The rail. Inset matches the marker's centre so the line runs through it. */}
+        <span aria-hidden="true" className="absolute left-[5px] top-2 bottom-2 w-px bg-border" />
+
+        {entries.map((entry, index) => (
+          <li key={index} className="relative pl-8 sm:pl-10 flex flex-col gap-4">
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-2 w-[11px] h-[11px] rounded-full border border-zinc-500 bg-background"
+            />
+
+            <div className="flex flex-col sm:flex-row sm:justify-between items-start gap-1 sm:gap-4">
+              <div>
+                <h3 className="font-medium text-primary text-lg leading-tight">{entry.heading}</h3>
+                <p className="text-sm sm:text-base text-secondary">{entry.sub}</p>
+              </div>
+              <span className="text-xs text-tertiary font-mono sm:pt-1 shrink-0">{entry.period}</span>
+            </div>
+
+            {entry.bulleted ? (
+              <ul className="list-disc list-outside ml-4 space-y-2 text-sm sm:text-base text-secondary marker:text-tertiary">
+                {entry.points.map((point, i) => (
+                  <li key={i}>{point}</li>
+                ))}
+              </ul>
+            ) : (
+              entry.points.map((point, i) => (
+                <p key={i} className="text-sm sm:text-base text-secondary">
+                  {point}
+                </p>
+              ))
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+};
+
+/**
+ * Renders a tool's official brand mark when one exists in the generated BRAND
+ * map, otherwise falls back to the lucide icon set on the tool. Brand paths are
+ * inlined (not fetched), so chips paint with the rest of the section.
+ */
+const BrandMark: React.FC<{ tool: StackTool; className?: string }> = ({ tool, className }) => {
+  const brand = tool.brand ? BRAND[tool.brand] : undefined;
+
+  if (brand) {
+    return (
+      <svg viewBox="0 0 24 24" className={className} fill={brand.hex} role="img" aria-hidden="true">
+        <path d={brand.path} />
+      </svg>
+    );
+  }
+
+  const Icon = tool.icon;
+  return Icon ? <Icon className={`${className ?? ''} ${tool.iconColor ?? ''}`} aria-hidden="true" /> : null;
+};
+
+/**
+ * Skills slider: one panel per skill group, each holding a row of tool chips.
+ * Uses native CSS scroll-snap so touch swiping works for free; the arrow
+ * buttons and dots drive the same scroll container rather than a second source
+ * of truth, so the indicator can never disagree with what is on screen.
+ */
+const StackSlider: React.FC = () => {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+
+  const goTo = (index: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const target = Math.max(0, Math.min(index, STACK.length - 1));
+    track.scrollTo({ left: target * track.clientWidth, behavior: 'smooth' });
+  };
+
+  // Derive the active panel from real scroll position so swipes stay in sync.
+  const handleScroll = () => {
+    const track = trackRef.current;
+    if (!track || track.clientWidth === 0) return;
+    setActive(Math.round(track.scrollLeft / track.clientWidth));
+  };
+
+  // Panel width is a fraction of the track, so a viewport resize leaves
+  // scrollLeft pointing between two panels. Re-align to the active one.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const realign = () => {
+      track.scrollTo({ left: active * track.clientWidth, behavior: 'auto' });
+    };
+    window.addEventListener('resize', realign);
+    return () => window.removeEventListener('resize', realign);
+  }, [active]);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-lg sm:text-xl lg:text-2xl font-medium">Technical Skills</h2>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => goTo(active - 1)}
+            disabled={active === 0}
+            aria-label="Previous skill group"
+            className="p-1.5 rounded-lg bg-zinc-900 border border-border text-secondary enabled:hover:text-white enabled:hover:border-zinc-600 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => goTo(active + 1)}
+            disabled={active === STACK.length - 1}
+            aria-label="Next skill group"
+            className="p-1.5 rounded-lg bg-zinc-900 border border-border text-secondary enabled:hover:text-white enabled:hover:border-zinc-600 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
-      
-      <div className="mt-1">
-        <button 
-          onClick={(e) => {
-            e.preventDefault();
-            onSelect(project);
-          }}
-          className="w-full py-1.5 sm:py-2 px-3 bg-zinc-900 hover:bg-zinc-800 text-xs font-semibold text-zinc-300 hover:text-white rounded-lg transition-all duration-200 border border-border/60 hover:border-zinc-700"
-        >
-          View Details
-        </button>
+
+      <div
+        ref={trackRef}
+        onScroll={handleScroll}
+        className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth"
+      >
+        {STACK.map((group) => (
+          <div key={group.name} className="w-full shrink-0 snap-start pr-px">
+            {/* h-full + the flex track's default align-items:stretch keeps every
+                panel the height of the tallest group, with no magic numbers. */}
+            <div className="h-full rounded-2xl border border-border bg-zinc-900/20 p-5 sm:p-7 lg:p-9 flex flex-col gap-5 sm:gap-6 lg:gap-7">
+              <div>
+                <h3 className="text-base sm:text-lg lg:text-xl font-medium text-primary leading-tight">{group.name}</h3>
+                <p className="text-xs sm:text-sm lg:text-base text-secondary mt-1">{group.description}</p>
+              </div>
+
+              <div className="flex flex-wrap gap-2 sm:gap-2.5 lg:gap-3">
+                {group.tools.map((tool) => (
+                  <span
+                    key={tool.name}
+                    className="group/tool inline-flex items-center gap-2 lg:gap-2.5 pl-2.5 pr-3.5 py-1.5 sm:pl-3 sm:pr-4 sm:py-2 lg:pl-3.5 lg:pr-5 lg:py-2.5 rounded-full bg-card border border-border hover:border-zinc-600 hover:bg-zinc-900/70 transition-colors cursor-default select-none"
+                  >
+                    <BrandMark
+                      tool={tool}
+                      className="w-4 h-4 sm:w-[18px] sm:h-[18px] lg:w-5 lg:h-5 shrink-0 transition-transform group-hover/tool:scale-110"
+                    />
+                    <span className="text-xs sm:text-sm lg:text-base font-medium text-zinc-300 group-hover/tool:text-white transition-colors whitespace-nowrap">
+                      {tool.name}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-center gap-2">
+        {STACK.map((group, index) => (
+          <button
+            key={group.name}
+            onClick={() => goTo(index)}
+            aria-label={`Show ${group.name}`}
+            aria-current={index === active}
+            className={`h-1.5 rounded-full transition-all ${
+              index === active ? 'w-6 bg-zinc-200' : 'w-1.5 bg-zinc-700 hover:bg-zinc-500'
+            }`}
+          />
+        ))}
       </div>
     </div>
-  </div>
+  );
+};
+
+/**
+ * Image-less project card: title, a short hook, and the tech stack as chips.
+ *
+ * Rendered as a real <Link> (an <a href>) rather than a button with a click
+ * handler — crawlers and AI bots follow hrefs, so this is what makes the case
+ * study pages discoverable rather than orphaned.
+ */
+const CompactProjectCard: React.FC<{ project: Project }> = ({ project }) => (
+  <Link
+    to={`/projects/${project.slug}`}
+    className="group text-left w-full h-full flex flex-col gap-3 p-4 sm:p-5 rounded-xl bg-card border border-border hover:border-zinc-700 hover:bg-zinc-900/40 transition-colors"
+  >
+    <div className="flex items-start justify-between gap-3">
+      <h3 className="font-semibold text-base sm:text-lg text-primary leading-snug">{project.title}</h3>
+      <ArrowUpRight className="w-4 h-4 mt-1 shrink-0 text-tertiary group-hover:text-white transition-colors" />
+    </div>
+
+    <p className="text-sm text-secondary leading-relaxed line-clamp-3">{project.problem}</p>
+
+    <div className="flex flex-wrap gap-1.5 mt-auto pt-1">
+      {project.techStack.map((tech) => (
+        <span
+          key={tech}
+          className="px-2 py-1 rounded border border-border bg-zinc-900/60 text-[10px] font-medium uppercase tracking-wider text-zinc-400 group-hover:text-zinc-300 transition-colors"
+        >
+          {tech}
+        </span>
+      ))}
+    </div>
+  </Link>
 );
 
 const HOME_PROJECT_TITLES = [
   "Medicare Data Pipeline",
   "Multi-tenant Podcast Content System",
   "Logistics Operations System",
-  "HR Sales Recruitment Agent"
+  "AI Maintenance Dispatcher"
 ];
+/**
+ * Contact form. Posts to /api/contact, which is a serverless function that
+ * holds the Resend key — the key must stay server-side, so the browser only
+ * ever sees this fetch.
+ */
+const ContactForm: React.FC = () => {
+  const [form, setForm] = useState({ name: '', email: '', message: '' });
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [error, setError] = useState('');
 
-function App() {
-  const [currentTime, setCurrentTime] = useState("");
-  const [view, setView] = useState<'home' | 'projects'>('home');
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [projectTab, setProjectTab] = useState<'automation' | 'custom'>('automation');
+  const update = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm((prev) => ({ ...prev, [field]: e.target.value }));
 
-  const homeProjects = HOME_PROJECT_TITLES.map(title => 
-    PROJECTS.find(p => p.title.toLowerCase() === title.toLowerCase())
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (status === 'sending') return;
+
+    setStatus('sending');
+    setError('');
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form)
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setError(data.error || 'Could not send the message. Please try again.');
+        setStatus('error');
+        return;
+      }
+
+      setStatus('sent');
+      setForm({ name: '', email: '', message: '' });
+    } catch {
+      setError('Network error — check your connection and try again.');
+      setStatus('error');
+    }
+  };
+
+  const inputClass =
+    'w-full bg-card border border-border rounded-lg px-4 py-3.5 text-sm sm:text-base text-primary placeholder:text-tertiary focus:outline-none focus:border-zinc-600 transition-colors disabled:opacity-60';
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <span className="text-xs text-tertiary block uppercase tracking-wider">Message Me</span>
+      <div className="space-y-3">
+        <input
+          type="text"
+          name="name"
+          required
+          maxLength={100}
+          value={form.name}
+          onChange={update('name')}
+          disabled={status === 'sending'}
+          placeholder="Your name"
+          aria-label="Your name"
+          className={inputClass}
+        />
+        <input
+          type="email"
+          name="email"
+          required
+          maxLength={200}
+          value={form.email}
+          onChange={update('email')}
+          disabled={status === 'sending'}
+          placeholder="Your email address"
+          aria-label="Your email address"
+          className={inputClass}
+        />
+        <textarea
+          name="message"
+          required
+          maxLength={5000}
+          rows={5}
+          value={form.message}
+          onChange={update('message')}
+          disabled={status === 'sending'}
+          placeholder="Tell me about your project..."
+          aria-label="Your message"
+          className={`${inputClass} resize-none`}
+        />
+        <button
+          type="submit"
+          disabled={status === 'sending'}
+          className="w-full bg-white text-black font-semibold text-sm sm:text-base py-3.5 rounded-lg hover:bg-zinc-200 active:scale-[0.98] transition-all disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
+        >
+          {status === 'sending' ? 'Sending…' : 'Send Message'}
+        </button>
+
+        <div aria-live="polite" className="min-h-[1.25rem]">
+          {status === 'sent' && (
+            <p className="text-sm text-green-400">Thanks — your message is on its way. I'll reply soon.</p>
+          )}
+          {status === 'error' && <p className="text-sm text-red-400">{error}</p>}
+        </div>
+      </div>
+    </form>
+  );
+};
+
+/** Shared page shell. Every route renders inside this. */
+const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="min-h-screen bg-background text-primary selection:bg-zinc-800 selection:text-white font-sans overflow-x-hidden">
+    {children}
+  </div>
+);
+
+/** Scrolls to top on every route change, matching the old manual scrollTo calls. */
+const ScrollToTop: React.FC = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [pathname]);
+  return null;
+};
+
+const SiteFooter: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <footer
+    className={`flex flex-col sm:flex-row justify-between items-center gap-4 text-xs sm:text-sm text-tertiary pt-8 border-t border-border ${className}`}
+  >
+    <p>© Copyright 2025 Alyan Ali</p>
+  </footer>
+);
+
+/* ------------------------------------------------------------------ */
+/* /projects/:slug — case study                                        */
+/* ------------------------------------------------------------------ */
+
+export const CaseStudyPage: React.FC = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const project = PROJECTS.find((p) => p.slug === slug);
+
+  if (!project) return <NotFoundPage />;
+
+  return (
+    <Layout>
+      <CaseStudy project={project} />
+    </Layout>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* /projects — all projects, filtered by category                      */
+/* ------------------------------------------------------------------ */
+
+type Filter = 'All' | Project['category'];
+
+export const ProjectsPage: React.FC = () => {
+  // Defaults to 'All' deliberately: the prerendered HTML for this page then
+  // contains a link to every case study, so crawlers can reach all 12 from
+  // here rather than only the projects in one preselected tab.
+  const [filter, setFilter] = useState<Filter>('All');
+
+  const visibleProjects =
+    filter === 'All' ? PROJECTS : PROJECTS.filter((project) => project.category === filter);
+
+  return (
+    <Layout>
+      <div className="max-w-[850px] mx-auto px-4 sm:px-6 py-12 md:py-20 flex flex-col gap-8 sm:gap-10">
+        <Link
+          to="/"
+          className="flex items-center gap-2 text-sm text-secondary hover:text-white transition-colors w-fit group p-2 -ml-2"
+        >
+          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+          <span>Back to Home</span>
+        </Link>
+
+        <div className="flex flex-col gap-2 mb-2">
+          <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight">AI &amp; Automation Projects</h1>
+          <p className="text-base sm:text-lg text-secondary">My contributions to AI solutions.</p>
+        </div>
+
+        {/* Category filter chips */}
+        <div className="flex flex-wrap gap-2.5 mb-6">
+          {(['All', 'Automation', 'Agentic AI', 'Full Stack AI', 'Voice AI'] as const).map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setFilter(cat)}
+              aria-pressed={filter === cat}
+              className={`px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full transition-all duration-200 border ${
+                filter === cat
+                  ? 'bg-zinc-100 text-zinc-950 border-zinc-100 hover:bg-zinc-200'
+                  : 'bg-zinc-900/40 text-zinc-400 border-border/60 hover:text-white hover:border-zinc-700'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {/* Same grid and same card component as the home page, so cards are
+            identical in size and layout across both views. */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {visibleProjects.map((project) => (
+            <CompactProjectCard key={project.slug} project={project} />
+          ))}
+        </div>
+
+        <SiteFooter className="mt-auto" />
+      </div>
+    </Layout>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* 404                                                                  */
+/* ------------------------------------------------------------------ */
+
+export const NotFoundPage: React.FC = () => (
+  <Layout>
+    <div className="max-w-[850px] mx-auto px-4 sm:px-6 py-20 flex flex-col gap-6 items-start">
+      <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight">Page not found</h1>
+      <p className="text-base text-secondary">That page doesn't exist. Try the projects index instead.</p>
+      <Link
+        to="/projects"
+        className="flex items-center gap-2 text-sm text-secondary hover:text-white transition-colors group p-2 -ml-2"
+      >
+        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+        <span>All projects</span>
+      </Link>
+    </div>
+  </Layout>
+);
+
+/* ------------------------------------------------------------------ */
+/* / — home                                                             */
+/* ------------------------------------------------------------------ */
+
+export const HomePage: React.FC = () => {
+  const [currentTime, setCurrentTime] = useState('');
+
+  const homeProjects = HOME_PROJECT_TITLES.map((title) =>
+    PROJECTS.find((p) => p.title.toLowerCase() === title.toLowerCase())
   ).filter((p): p is Project => p !== undefined);
-
-  const filteredAllProjects = PROJECTS.filter(project => {
-    return project.category === (projectTab === 'automation' ? 'Automation' : 'Custom Built');
-  });
 
   useEffect(() => {
     const updateTime = () => {
@@ -84,415 +634,214 @@ function App() {
     return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    if (selectedProject) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => {
-      document.body.style.overflow = 'unset';
-    };
-  }, [selectedProject]);
-
   const scrollToContact = () => {
-    if (view !== 'home') {
-      setView('home');
-      setTimeout(() => {
-        const element = document.getElementById('lets-talk');
-        if (element) {
-          element.scrollIntoView({ behavior: 'smooth' });
-        }
-      }, 100);
-    } else {
-      const element = document.getElementById('lets-talk');
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth' });
-      }
-    }
+    document.getElementById('lets-talk')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
-    <div className="min-h-screen bg-background text-primary selection:bg-zinc-800 selection:text-white font-sans overflow-x-hidden">
-      {/* Project Modal */}
-      {selectedProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 text-primary">
-          <div 
-            className="absolute inset-0 bg-black/85 backdrop-blur-sm"
-            onClick={() => setSelectedProject(null)}
-          ></div>
-          <div className="relative w-full max-w-2xl bg-card border border-border rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh] sm:max-h-[85vh]">
-            <div className="absolute top-5 right-5 z-10">
-              <button 
-                onClick={() => setSelectedProject(null)}
-                className="p-1.5 bg-zinc-900 hover:bg-zinc-800 rounded-lg text-secondary hover:text-white transition-colors border border-border/60"
-                aria-label="Close details"
+    <Layout>
+      <div className="max-w-[850px] mx-auto px-4 sm:px-6 py-8 sm:py-20 flex flex-col gap-14 sm:gap-18">
+        {/* Header Section */}
+        <header className="flex flex-col gap-6 sm:gap-8">
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
+            <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-5">
+              <div className="flex flex-col gap-1">
+                <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight">Alyan Ali</h1>
+                <p className="text-base sm:text-lg text-secondary">AI Engineer</p>
+                <div className="flex items-center justify-center sm:justify-start gap-1.5 text-sm text-secondary mt-1">
+                  <MapPin className="w-4 h-4" />
+                  <span>Karachi, Pakistan</span>
+                </div>
+                <div className="flex items-center justify-center sm:justify-start gap-2 mt-2">
+                  <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                  <span className="text-[10px] sm:text-xs text-green-500 font-medium bg-green-500/10 px-2.5 py-1 rounded-full uppercase tracking-wider">
+                    Available for work
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-row md:flex-col justify-center gap-3 shrink-0">
+              <button
+                onClick={scrollToContact}
+                className="flex flex-1 md:flex-none items-center justify-center md:justify-start gap-2 text-sm text-secondary hover:text-white transition-colors group p-2 bg-zinc-900 md:bg-transparent border border-border md:border-none rounded-lg"
               >
-                <X className="w-4.5 h-4.5" />
+                <ArrowUpRight className="w-4 h-4" />
+                <span>Contact Me</span>
               </button>
-            </div>
-            
-            {/* Header Content */}
-            <div className="p-5 sm:p-6 border-b border-border/50 shrink-0 select-none">
-              <div className="flex flex-col items-start gap-2 pr-10">
-                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest bg-zinc-900 border border-border px-3 py-1 rounded-full">
-                  {selectedProject.category}
-                </span>
-                <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">{selectedProject.title}</h2>
-              </div>
-            </div>
-
-            {/* Scrollable details view */}
-            <div className="p-5 sm:p-6 overflow-y-auto custom-scrollbar space-y-6 sm:space-y-8 pb-8">
-              {/* Problem */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-bold text-white uppercase tracking-widest px-0.5">
-                  Problem
-                </h3>
-                <div className="p-4 bg-zinc-900/30 rounded-xl border border-border/80 text-secondary text-sm sm:text-base leading-relaxed">
-                  {selectedProject.problem}
-                </div>
-              </div>
-
-              {/* What I Built */}
-              <div className="space-y-3">
-                <h3 className="text-xs font-bold text-white uppercase tracking-widest px-0.5">
-                  What I Built
-                </h3>
-                <ul className="grid grid-cols-1 gap-2.5">
-                  {selectedProject.whatIBuilt.map((feature, idx) => (
-                    <li key={idx} className="flex items-start gap-3 text-secondary text-sm sm:text-base">
-                      <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 mt-2 shrink-0"></span>
-                      <span className="leading-relaxed">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Outcome */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-bold text-white uppercase tracking-widest px-0.5">
-                  Outcome
-                </h3>
-                <div className="p-4 bg-zinc-900/30 rounded-xl border border-border/80 text-secondary text-sm sm:text-base leading-relaxed">
-                  {selectedProject.outcome}
-                </div>
-              </div>
-
-              {/* Tech Stack Tools */}
-              <div className="space-y-3">
-                <h3 className="text-xs font-bold text-white uppercase tracking-widest px-0.5">
-                  Tools
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {selectedProject.techStack.map((tech, idx) => (
-                    <span 
-                      key={idx} 
-                      className="px-3 py-1.5 bg-zinc-900 border border-border rounded-lg text-xs sm:text-sm font-medium text-zinc-300 hover:text-white hover:border-zinc-500 transition-colors cursor-default select-none"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {view === 'projects' ? (
-        <div className="max-w-[850px] mx-auto px-4 sm:px-6 py-12 md:py-20 flex flex-col gap-8">
-          <button 
-            onClick={() => setView('home')}
-            className="flex items-center gap-2 text-sm text-secondary hover:text-white transition-colors w-fit group p-2 -ml-2"
-          >
-            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-            <span>Back to Home</span>
-          </button>
-          
-          <div className="flex flex-col gap-2 mb-2">
-            <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight">All Projects</h1>
-            <p className="text-base sm:text-lg text-secondary">A collection of my work in automation and AI solutions.</p>
-          </div>
-
-          {/* Tab Buttons as chips */}
-          <div className="flex flex-wrap gap-2.5 mb-6">
-            <button 
-              onClick={() => setProjectTab('automation')}
-              className={`px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full transition-all duration-200 border ${
-                projectTab === 'automation' 
-                  ? 'bg-zinc-100 text-zinc-950 border-zinc-100 hover:bg-zinc-200' 
-                  : 'bg-zinc-900/40 text-zinc-400 border-border/60 hover:text-white hover:border-zinc-700'
-              }`}
-            >
-              Automation
-            </button>
-            <button 
-              onClick={() => setProjectTab('custom')}
-              className={`px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full transition-all duration-200 border ${
-                projectTab === 'custom' 
-                  ? 'bg-zinc-100 text-zinc-950 border-zinc-100 hover:bg-zinc-200' 
-                  : 'bg-zinc-900/40 text-zinc-400 border-border/60 hover:text-white hover:border-zinc-700'
-              }`}
-            >
-              Custom Built
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {filteredAllProjects.map((project, index) => (
-              <ProjectCard key={index} project={project} onSelect={setSelectedProject} />
-            ))}
-          </div>
-
-          <footer className="flex flex-col sm:flex-row justify-between items-center gap-4 text-xs sm:text-sm text-tertiary pt-8 border-t border-border mt-auto">
-            <p>© Copyright 2025 Alyan Ali</p>
-          </footer>
-        </div>
-      ) : (
-        <div className="max-w-[850px] mx-auto px-4 sm:px-6 py-8 sm:py-20 flex flex-col gap-12 sm:gap-16">
-          
-          {/* Header Section */}
-          <header className="flex flex-col gap-6 sm:gap-8">
-            <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
-              <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-5">
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-zinc-800 shrink-0">
-                  <img src="https://qygyhb50bt.ufs.sh/f/YxSUBdKLte16Vn9id8W9xAr5HeoI1YKEGf3wRLnFh8XsigPC" alt="Profile" className="w-full h-full object-cover" />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight">Alyan Ali</h1>
-                  <p className="text-base sm:text-lg text-secondary">AI Engineer</p>
-                  <div className="flex items-center justify-center sm:justify-start gap-1.5 text-sm text-secondary mt-1">
-                    <MapPin className="w-4 h-4" />
-                    <span>Karachi, Pakistan</span>
-                  </div>
-                  <div className="flex items-center justify-center sm:justify-start gap-2 mt-2">
-                    <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-                    <span className="text-[10px] sm:text-xs text-green-500 font-medium bg-green-500/10 px-2.5 py-1 rounded-full uppercase tracking-wider">Available for work</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-row md:flex-col justify-center gap-3 shrink-0">
-                <button 
-                  onClick={scrollToContact}
-                  className="flex flex-1 md:flex-none items-center justify-center md:justify-start gap-2 text-sm text-secondary hover:text-white transition-colors group p-2 bg-zinc-900 md:bg-transparent border border-border md:border-none rounded-lg"
-                >
-                  <ArrowUpRight className="w-4 h-4" />
-                  <span>Contact Me</span>
-                </button>
-                <a 
-                  href="https://drive.google.com/file/d/1sUXnZ6nMn21eDMYRCprIZIt_LsZZUykR/view?usp=drivesdk" 
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex flex-1 md:flex-none items-center justify-center md:justify-start gap-2 text-sm text-secondary hover:text-white transition-colors p-2 bg-zinc-900 md:bg-transparent border border-border md:border-none rounded-lg"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Download Resume</span>
-                </a>
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm border-t border-border pt-6">
-              <a href="mailto:alyankhi124@gmail.com" className="flex items-center gap-2 text-secondary hover:text-white transition-colors p-1">
-                <Copy className="w-4 h-4" />
-                <span className="truncate max-w-[200px] sm:max-w-none">alyankhi124@gmail.com</span>
+              <a
+                href="/alyan_ali_resume.pdf"
+                download="alyan_ali_resume.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex flex-1 md:flex-none items-center justify-center md:justify-start gap-2 text-sm text-secondary hover:text-white transition-colors p-2 bg-zinc-900 md:bg-transparent border border-border md:border-none rounded-lg"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download Resume</span>
               </a>
-              <div className="flex items-center gap-6 sm:gap-4">
-                <a href="https://www.linkedin.com/in/alyan-ali-560910268?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-secondary hover:text-white transition-colors p-1" aria-label="LinkedIn">
-                  <Linkedin className="w-4 h-4" />
-                  <span className="hidden sm:inline">LinkedIn</span>
-                </a>
-                <a href="#" className="flex items-center gap-1.5 text-secondary hover:text-white transition-colors p-1" aria-label="Twitter">
-                  <Twitter className="w-4 h-4" />
-                  <span className="hidden sm:inline">X</span>
-                </a>
-                <a href="https://github.com/Alyan130" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-secondary hover:text-white transition-colors p-1" aria-label="GitHub">
-                  <Github className="w-4 h-4" />
-                  <span className="hidden sm:inline">GitHub</span>
-                </a>
-              </div>
             </div>
-          </header>
+          </div>
 
-          {/* About Me */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm border-t border-border pt-6">
+            <a
+              href="mailto:alyankhi124@gmail.com"
+              className="flex items-center gap-2 text-secondary hover:text-white transition-colors p-1"
+            >
+              <Copy className="w-4 h-4" />
+              <span className="truncate max-w-[200px] sm:max-w-none">alyankhi124@gmail.com</span>
+            </a>
+            <div className="flex items-center gap-6 sm:gap-4">
+              <a
+                href={SOCIAL_PROFILES[0]}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 text-secondary hover:text-white transition-colors p-1"
+                aria-label="LinkedIn"
+              >
+                <Linkedin className="w-4 h-4" />
+                <span className="hidden sm:inline">LinkedIn</span>
+              </a>
+              <a
+                href={SOCIAL_PROFILES[1]}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 text-secondary hover:text-white transition-colors p-1"
+                aria-label="GitHub"
+              >
+                <Github className="w-4 h-4" />
+                <span className="hidden sm:inline">GitHub</span>
+              </a>
+            </div>
+          </div>
+        </header>
+
+        {/* About Me */}
+        <section>
+          <h2 className="text-lg sm:text-xl font-medium mb-4">About me</h2>
+          <div className="text-secondary text-sm sm:text-base leading-relaxed space-y-4">
+            <p>
+              Hi, I'm Alyan Ali. I build practical AI systems and automations that help businesses save time, improve
+              operations, and scale efficiently.
+            </p>
+            <p>
+              My approach is simple: I first understand the problem, gather the requirements, and then identify where AI
+              and automation can actually add value.
+            </p>
+          </div>
+        </section>
+
+        {/* Projects */}
+        {PROJECTS.length > 0 && (
           <section>
-            <h2 className="text-lg sm:text-xl font-medium mb-4">About me</h2>
-            <div className="text-secondary text-base sm:text-lg leading-relaxed space-y-4">
-              <p>
-                I build practical AI systems and automations that helps you save time, improve operations, and scale efficiently.
-              </p>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg sm:text-xl font-medium">My Recent Work</h2>
+              <Link
+                to="/projects"
+                className="text-sm text-secondary hover:text-white flex items-center gap-1 transition-colors p-1"
+              >
+                View all <ArrowUpRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {homeProjects.map((project) => (
+                <CompactProjectCard key={project.slug} project={project} />
+              ))}
             </div>
           </section>
+        )}
 
-          {/* Projects */}
-          {PROJECTS.length > 0 && (
-            <section>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg sm:text-xl font-medium">Recent Projects</h2>
-                <button 
-                  onClick={() => setView('projects')}
-                  className="text-sm text-secondary hover:text-white flex items-center gap-1 transition-colors p-1"
-                >
-                  View all <ArrowUpRight className="w-4 h-4" />
-                </button>
+        {/* Experience / Education */}
+        <Timeline />
+
+        {/* Stack */}
+        {STACK.length > 0 && (
+          <section>
+            <StackSlider />
+          </section>
+        )}
+
+        {/* Let's Talk */}
+        <section id="lets-talk" className="scroll-mt-12 sm:scroll-mt-20">
+          <h2 className="text-lg sm:text-xl font-medium mb-8">Let's talk</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-12">
+            <div className="space-y-6 sm:space-y-8">
+              <div>
+                <span className="text-xs text-tertiary block mb-1 uppercase tracking-wider">Local Time</span>
+                <p className="text-lg sm:text-xl font-medium text-primary">{currentTime}</p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {homeProjects.map((project, index) => (
-                  <ProjectCard key={index} project={project} onSelect={setSelectedProject} />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Experience */}
-          {EXPERIENCE.length > 0 && (
-            <section>
-              <h2 className="text-lg sm:text-xl font-medium mb-8">Experience</h2>
-              <div className="space-y-12">
-                {EXPERIENCE.map((job, index) => (
-                  <div key={index} className="flex flex-col gap-4">
-                    <div className="flex flex-col sm:flex-row sm:justify-between items-start gap-1 sm:gap-4">
-                      <div>
-                        <p className="text-xs text-secondary mb-1 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {job.location}</p>
-                        <h3 className="font-medium text-primary text-lg leading-tight">{job.company}</h3>
-                        <p className="text-sm sm:text-base text-secondary">{job.role}</p>
-                      </div>
-                      <span className="text-xs text-tertiary font-mono sm:pt-1">{job.period}</span>
-                    </div>
-                    <ul className="list-disc list-outside ml-4 space-y-2 text-sm sm:text-base text-secondary marker:text-tertiary">
-                      {job.description.map((point, i) => (
-                        <li key={i}>{point}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Education */}
-          {EDUCATION.length > 0 && (
-            <section>
-              <h2 className="text-lg sm:text-xl font-medium mb-8">Education</h2>
-              <div className="space-y-10">
-                {EDUCATION.map((edu, index) => (
-                  <div key={index} className="flex flex-col gap-3">
-                    <div className="flex flex-col sm:flex-row sm:justify-between items-start gap-1 sm:gap-4">
-                      <div>
-                        <p className="text-xs text-secondary mb-1 flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {edu.location}</p>
-                        <h3 className="font-medium text-lg text-primary leading-tight">{edu.degree}</h3>
-                        <p className="text-sm sm:text-base text-secondary">{edu.institution}</p>
-                      </div>
-                      <span className="text-xs text-tertiary font-mono sm:pt-1">{edu.period}</span>
-                    </div>
-                    <p className="text-sm sm:text-base text-secondary">{edu.description}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Stack */}
-          {STACK.length > 0 && (
-            <section>
-              <h2 className="text-lg sm:text-xl font-medium mb-6">Technical Stack</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                {STACK.map((item, index) => (
-                  <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-zinc-900/30 sm:bg-transparent hover:bg-zinc-900/50 transition-colors group">
-                    <div className={`p-2.5 rounded-md bg-zinc-900 border border-border group-hover:border-zinc-700 transition-colors shrink-0 ${item.iconColor}`}>
-                      <item.icon className="w-5 h-5 sm:w-6 h-6" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-1">
-                        <h3 className="text-sm sm:text-base font-medium text-primary">{item.name}</h3>
-                        <ArrowUpRight className="w-3 h-3 text-tertiary opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </div>
-                      <p className="text-xs sm:text-sm text-secondary">{item.description}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Let's Talk */}
-          <section id="lets-talk" className="scroll-mt-12 sm:scroll-mt-20">
-            <h2 className="text-lg sm:text-xl font-medium mb-8">Let's talk</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-12">
-              <div className="space-y-6 sm:space-y-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-6">
                 <div>
-                  <span className="text-xs text-tertiary block mb-1 uppercase tracking-wider">Local Time</span>
-                  <p className="text-lg sm:text-xl font-medium text-primary">{currentTime}</p>
-                </div>
-                
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-6">
-                  <div>
-                    <span className="text-xs text-tertiary block mb-1 uppercase tracking-wider">Email</span>
-                    <a href="mailto:alyankhi124@gmail.com" className="text-sm sm:text-base text-secondary hover:text-white flex items-center gap-2 transition-colors break-all">
-                      <Copy className="w-4 h-4 shrink-0" /> alyankhi124@gmail.com
-                    </a>
-                  </div>
-
-                  <div>
-                    <span className="text-xs text-tertiary block mb-1 uppercase tracking-wider">Phone</span>
-                    <a href="tel:03178384793" className="text-sm sm:text-base text-secondary hover:text-white flex items-center gap-2 transition-colors">
-                      <Phone className="w-4 h-4 shrink-0" /> 03178384793
-                    </a>
-                  </div>
+                  <span className="text-xs text-tertiary block mb-1 uppercase tracking-wider">Email</span>
+                  <a
+                    href="mailto:alyankhi124@gmail.com"
+                    className="text-sm sm:text-base text-secondary hover:text-white flex items-center gap-2 transition-colors break-all"
+                  >
+                    <Copy className="w-4 h-4 shrink-0" /> alyankhi124@gmail.com
+                  </a>
                 </div>
 
                 <div>
-                  <span className="text-xs text-tertiary block mb-3 uppercase tracking-wider">Social Channels</span>
-                  <div className="flex flex-wrap gap-4 sm:flex-col sm:gap-3">
-                    <a href="https://www.linkedin.com/in/alyan-ali-560910268?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm sm:text-base text-secondary hover:text-white transition-colors">
-                      <Linkedin className="w-4 h-4 shrink-0" /> LinkedIn
-                    </a>
-                    <a href="#" className="flex items-center gap-2 text-sm sm:text-base text-secondary hover:text-white transition-colors">
-                      <Twitter className="w-4 h-4 shrink-0" /> X (Twitter)
-                    </a>
-                    <a href="https://github.com/Alyan130" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm sm:text-base text-secondary hover:text-white transition-colors">
-                      <Github className="w-4 h-4 shrink-0" /> GitHub
-                    </a>
-                  </div>
+                  <span className="text-xs text-tertiary block mb-1 uppercase tracking-wider">Phone</span>
+                  <a
+                    href="tel:03178384793"
+                    className="text-sm sm:text-base text-secondary hover:text-white flex items-center gap-2 transition-colors"
+                  >
+                    <Phone className="w-4 h-4 shrink-0" /> 03178384793
+                  </a>
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <span className="text-xs text-tertiary block uppercase tracking-wider">Message Me</span>
-                <div className="space-y-3">
-                  <input 
-                    type="text" 
-                    placeholder="Your name" 
-                    className="w-full bg-card border border-border rounded-lg px-4 py-3.5 text-sm sm:text-base text-primary placeholder:text-tertiary focus:outline-none focus:border-zinc-600 transition-colors"
-                  />
-                  <input 
-                    type="email" 
-                    placeholder="Your email address" 
-                    className="w-full bg-card border border-border rounded-lg px-4 py-3.5 text-sm sm:text-base text-primary placeholder:text-tertiary focus:outline-none focus:border-zinc-600 transition-colors"
-                  />
-                  <textarea 
-                    placeholder="Tell me about your project..." 
-                    rows={5}
-                    className="w-full bg-card border border-border rounded-lg px-4 py-3.5 text-sm sm:text-base text-primary placeholder:text-tertiary focus:outline-none focus:border-zinc-600 transition-colors resize-none"
-                  ></textarea>
-                  <button className="w-full bg-white text-black font-semibold text-sm sm:text-base py-3.5 rounded-lg hover:bg-zinc-200 active:scale-[0.98] transition-all">
-                    Send Message
-                  </button>
+              <div>
+                <span className="text-xs text-tertiary block mb-3 uppercase tracking-wider">Social Channels</span>
+                <div className="flex flex-wrap gap-4 sm:flex-col sm:gap-3">
+                  <a
+                    href={SOCIAL_PROFILES[0]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 text-sm sm:text-base text-secondary hover:text-white transition-colors"
+                  >
+                    <Linkedin className="w-4 h-4 shrink-0" /> LinkedIn
+                  </a>
+                  <a
+                    href={SOCIAL_PROFILES[1]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 text-sm sm:text-base text-secondary hover:text-white transition-colors"
+                  >
+                    <Github className="w-4 h-4 shrink-0" /> GitHub
+                  </a>
                 </div>
               </div>
             </div>
-          </section>
 
-          {/* Footer */}
-          <footer className="flex flex-col sm:flex-row justify-between items-center gap-4 text-xs sm:text-sm text-tertiary pt-8 border-t border-border mb-8">
-            <p>© Copyright 2025 Alyan Ali</p>
-          </footer>
+            <ContactForm />
+          </div>
+        </section>
 
-        </div>
-      )}
-    </div>
+        <SiteFooter className="mb-8" />
+      </div>
+    </Layout>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* Router                                                               */
+/* ------------------------------------------------------------------ */
+
+/** Route table, shared by the browser entry and the prerenderer. */
+function App() {
+  return (
+    <>
+      <ScrollToTop />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/projects/:slug" element={<CaseStudyPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </>
   );
 }
 

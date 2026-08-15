@@ -1,21 +1,24 @@
-import { 
-  Workflow, 
-  Zap, 
-  Database, 
-  Code, 
-  Mic, 
+import {
   Bot,
   Terminal,
-  Server,
-  Globe
+  Globe,
+  PhoneCall,
+  Mic,
+  AudioLines,
+  Users,
+  Theater,
+  Boxes,
+  Gauge,
+  MessageCircle,
+  MessageSquare
 } from 'lucide-react';
-import { Project, Experience, Education, Certification, StackItem, Award, Recommendation, Article } from './types';
+import { Project, Experience, Education, Certification, StackGroup, Award, Recommendation, Article } from './types';
 
 export const PROJECTS: Project[] = [
   {
     title: "Job Scraping System",
+    slug: "linkedin-job-scraping-system",
     category: "Automation",
-    imageUrl: "https://res.cloudinary.com/duq3tnoxh/image/upload/v1779542505/Job_Scrapping_wthzwu.png",
     link: "#",
     problem: "The client was manually searching jobs on LinkedIn, checking if they matched their skills, writing cover letters, and managing everything in spreadsheets. The process was slow and repetitive.",
     whatIBuilt: [
@@ -30,8 +33,8 @@ export const PROJECTS: Project[] = [
   },
   {
     title: "Auto Posting System",
+    slug: "ai-social-media-auto-posting",
     category: "Automation",
-    imageUrl: "https://res.cloudinary.com/duq3tnoxh/image/upload/v1779542506/Content_Automation_rg5hwt.jpg",
     link: "#",
     problem: "Writing and posting content manually across LinkedIn, X, and Facebook was taking too much time and making consistency difficult.",
     whatIBuilt: [
@@ -46,8 +49,8 @@ export const PROJECTS: Project[] = [
   },
   {
     title: "Lead Qualifier Outbound Agent",
-    category: "Automation",
-    imageUrl: "https://res.cloudinary.com/duq3tnoxh/image/upload/v1779542497/OUTBOUND_QAULIFIER_aqgapt.png",
+    slug: "outbound-lead-qualifier-voice-agent",
+    category: "Voice AI",
     link: "#",
     problem: "The insurance agency manually called every lead, qualified them by hand, and updated CRM records manually, which caused delays and missed opportunities.",
     whatIBuilt: [
@@ -61,8 +64,8 @@ export const PROJECTS: Project[] = [
   },
   {
     title: "HR Sales Recruitment Agent",
-    category: "Automation",
-    imageUrl: "https://res.cloudinary.com/duq3tnoxh/image/upload/v1779542465/RECRUITMENT_AGENT_yt6cxq.png",
+    slug: "hr-recruitment-chat-agent",
+    category: "Agentic AI",
     link: "#",
     problem: "The business was running job ads but had no proper system to engage, qualify, or schedule candidates after they filled out forms.",
     whatIBuilt: [
@@ -77,8 +80,8 @@ export const PROJECTS: Project[] = [
   },
   {
     title: "Member Acquisition Automation",
+    slug: "gym-member-acquisition-automation",
     category: "Automation",
-    imageUrl: "https://res.cloudinary.com/duq3tnoxh/image/upload/v1779542512/GYM_FUNNEL_if3jqx.png",
     link: "#",
     problem: "Gym leads were becoming cold because staff could not follow up quickly after users signed up for trial passes.",
     whatIBuilt: [
@@ -92,8 +95,8 @@ export const PROJECTS: Project[] = [
   },
   {
     title: "Logistics Operations System",
-    category: "Automation",
-    imageUrl: "https://res.cloudinary.com/duq3tnoxh/image/upload/v1779543532/ROUTE_muwoz3.png",
+    slug: "logistics-route-optimization-system",
+    category: "Agentic AI",
     link: "#",
     problem: "The client managed orders, driver coordination, and route planning manually through spreadsheets, leading to delays and higher fuel costs.",
     whatIBuilt: [
@@ -108,8 +111,8 @@ export const PROJECTS: Project[] = [
   },
   {
     title: "Medicare Data Pipeline",
-    category: "Custom Built",
-    imageUrl: "https://res.cloudinary.com/duq3tnoxh/image/upload/v1779542516/Medicare_qbjql2.png",
+    slug: "medicare-cpt-data-pipeline",
+    category: "Full Stack AI",
     link: "#",
     problem: "The client manually collected CPT codes from multiple government sources and managed everything in spreadsheets, which became difficult for the team to handle.",
     whatIBuilt: [
@@ -123,8 +126,8 @@ export const PROJECTS: Project[] = [
   },
   {
     title: "Lead Outreaching System",
-    category: "Custom Built",
-    imageUrl: "https://res.cloudinary.com/duq3tnoxh/image/upload/v1779542513/Lead_outreach_m1543f.png",
+    slug: "multichannel-lead-outreach-system",
+    category: "Full Stack AI",
     link: "#",
     problem: "The outbound sales team struggled with scattered leads, delayed follow-ups, and poor visibility into campaign performance and lead intent.",
     whatIBuilt: [
@@ -138,8 +141,8 @@ export const PROJECTS: Project[] = [
   },
   {
     title: "Multi-tenant Podcast Content System",
-    category: "Custom Built",
-    imageUrl: "https://res.cloudinary.com/duq3tnoxh/image/upload/v1779543701/podcast_ank3wz.png",
+    slug: "multi-tenant-podcast-content-platform",
+    category: "Full Stack AI",
     link: "#",
     problem: "The client managed prompts, content, and publishing workflows across different tools like Google Sheets and Notion, making everything scattered and hard to manage.",
     whatIBuilt: [
@@ -154,8 +157,8 @@ export const PROJECTS: Project[] = [
   },
   {
     title: "Hive Mind",
-    category: "Custom Built",
-    imageUrl: "https://res.cloudinary.com/duq3tnoxh/image/upload/v1779542623/Screenshot_2026-05-21_231327_eow63i.png",
+    slug: "hive-mind-project-memory-agent",
+    category: "Agentic AI",
     link: "#",
     problem: "Project context and important decisions were getting lost over time, causing confusion, scope mismatches, and communication issues within teams.",
     whatIBuilt: [
@@ -167,6 +170,38 @@ export const PROJECTS: Project[] = [
     ],
     outcome: "Helped teams retrieve project knowledge easily, track decisions clearly, and maintain better alignment across projects.",
     techStack: ["FastAPI", "Next.js", "OpenAI Agents SDK", "Zep Graph Memory"]
+  },
+  {
+    title: "Ecommerce Virtual Voice Assistant",
+    slug: "ecommerce-voice-assistant",
+    category: "Voice AI",
+    link: "#",
+    problem: "The client needed a way to handle customer calls without relying on staff for every product and order inquiry. Customers also needed quick answers about product availability and recommendations.",
+    whatIBuilt: [
+      "AI voice assistant that handles inbound customer calls",
+      "Checks real-time product stock through WooCommerce APIs",
+      "Answers questions and provides product recommendations",
+      "Handles customer objections and guides them through purchases",
+      "Creates orders and notifies the team after successful purchases"
+    ],
+    outcome: "Automated the customer support and ordering process, allowing customers to get product help and complete purchases directly through a voice call.",
+    techStack: ["ElevenLabs", "WooCommerce API", "Twilio"]
+  },
+  {
+    title: "AI Maintenance Dispatcher",
+    slug: "ai-maintenance-dispatcher",
+    category: "Agentic AI",
+    link: "#",
+    problem: "Property managers were manually handling maintenance requests, deciding priorities, assigning vendors, and following up. This made it easy for important issues to get delayed or missed.",
+    whatIBuilt: [
+      "Automated tenant ticket submission and issue classification",
+      "AI workflow to prioritize requests and assign the right vendors",
+      "Human approval steps for emergencies and vendor decisions",
+      "Automated vendor follow-ups and ticket status updates",
+      "Built a backend with 25+ API routes and full agent observability"
+    ],
+    outcome: "Reduced manual maintenance coordination and gave property managers better control over urgent issues, vendor communication, and ticket progress.",
+    techStack: ["LangGraph", "LangSmith", "Inngest", "PostgreSQL", "OpenAI APIs", "FastAPI", "Next.js"]
   }
 ];
 
@@ -217,42 +252,77 @@ export const CERTIFICATIONS: Certification[] = [
   }
 ];
 
-export const STACK: StackItem[] = [
+export const STACK: StackGroup[] = [
   {
     name: "Automation",
-    description: "n8n, Make.com, GHL & Zapier",
-    icon: Workflow,
-    iconColor: "text-orange-500"
-  },
-  {
-    name: "Voice Agents",
-    description: "VAPI, Retell, Voiceflow",
-    icon: Mic,
-    iconColor: "text-purple-500"
-  },
-  {
-    name: "Development",
-    description: "Nextjs, React, FastAPI, Python, Docker, Lovable, Google AI Studio",
-    icon: Code,
-    iconColor: "text-blue-500"
+    description: "Workflow orchestration and no-code platforms",
+    tools: [
+      { name: "n8n", brand: "n8n" },
+      { name: "Make.com", brand: "make" },
+      { name: "Zapier", brand: "zapier" },
+      { name: "GoHighLevel", icon: Users, iconColor: "text-amber-400" },
+      { name: "Airtable", brand: "airtable" },
+      { name: "HubSpot CRM", brand: "hubspot" },
+      { name: "ManyChat", icon: MessageCircle, iconColor: "text-sky-400" }
+    ]
   },
   {
     name: "AI Agents",
-    description: "Openai AgentSDK, Langchain, Prompt engineering, Claude Code",
-    icon: Bot,
-    iconColor: "text-green-500"
+    description: "Agentic systems, RAG and prompt design",
+    tools: [
+      { name: "Claude Code", brand: "claude" },
+      { name: "LangChain", brand: "langchain" },
+      { name: "LangGraph", brand: "langgraph" },
+      { name: "MCP", brand: "modelcontextprotocol" },
+      { name: "LangSmith", icon: Gauge, iconColor: "text-sky-400" },
+      { name: "OpenAI Agents SDK", icon: Bot, iconColor: "text-emerald-400" },
+      { name: "Prompt Engineering", icon: Terminal, iconColor: "text-zinc-300" }
+    ]
+  },
+  {
+    name: "Development",
+    description: "Full-stack application engineering",
+    tools: [
+      { name: "Next.js", brand: "nextdotjs" },
+      { name: "React", brand: "react" },
+      { name: "FastAPI", brand: "fastapi" },
+      { name: "Python", brand: "python" },
+      { name: "Docker", brand: "docker" },
+      { name: "Git", brand: "git" },
+      { name: "GitHub", brand: "github" }
+    ]
   },
   {
     name: "Databases",
-    description: "Postgre SQL, MongoDB, Neo4j GraphDB",
-    icon: Database,
-    iconColor: "text-yellow-500"
+    description: "Relational, document, graph and vector storage",
+    tools: [
+      { name: "PostgreSQL", brand: "postgresql" },
+      { name: "MongoDB", brand: "mongodb" },
+      { name: "Neo4j", brand: "neo4j" },
+      { name: "Supabase", brand: "supabase" },
+      { name: "VectorDB", icon: Boxes, iconColor: "text-fuchsia-400" }
+    ]
   },
   {
     name: "Scraping",
-    description: "Playwright, Python, Apify, Selenium",
-    icon: Globe,
-    iconColor: "text-pink-500"
+    description: "Data extraction and browser automation",
+    tools: [
+      { name: "Selenium", brand: "selenium" },
+      { name: "Python", brand: "python" },
+      { name: "Playwright", icon: Theater, iconColor: "text-emerald-400" },
+      { name: "Apify", icon: Globe, iconColor: "text-blue-400" }
+    ]
+  },
+  {
+    name: "Voice Agents",
+    description: "Real-time conversational voice systems",
+    tools: [
+      { name: "VAPI", icon: PhoneCall, iconColor: "text-emerald-400" },
+      { name: "Retell", icon: Mic, iconColor: "text-purple-400" },
+      { name: "Voiceflow", icon: AudioLines, iconColor: "text-sky-400" },
+      { name: "ElevenLabs", brand: "elevenlabs" },
+      { name: "Twilio", icon: MessageSquare, iconColor: "text-red-400" }
+    ]
   }
 ];
 

@@ -2,8 +2,13 @@ import { LucideIcon } from "lucide-react";
 
 export interface Project {
   title: string;
-  category: 'Automation' | 'Custom Built';
-  imageUrl: string;
+  /**
+   * URL segment for this project's case study page (/projects/<slug>).
+   * Hardcoded, never derived from the title at runtime — editing a title must
+   * not silently change a URL that is already indexed and linked.
+   */
+  slug: string;
+  category: 'Automation' | 'Voice AI' | 'Agentic AI' | 'Full Stack AI';
   link: string;
   problem: string;
   whatIBuilt: string[];
@@ -34,11 +39,24 @@ export interface Certification {
   link: string;
 }
 
-export interface StackItem {
+/**
+ * A single tool rendered as a chip inside a skill group.
+ * Prefer `brand` (an official mark from utils/brandIcons); fall back to a
+ * lucide `icon` for tools with no published brand SVG.
+ */
+export interface StackTool {
+  name: string;
+  /** Key into the BRAND map in utils/brandIcons.ts */
+  brand?: string;
+  icon?: LucideIcon;
+  iconColor?: string;
+}
+
+/** One slide of the skills slider: a named group holding a row of tool chips. */
+export interface StackGroup {
   name: string;
   description: string;
-  icon: LucideIcon;
-  iconColor?: string;
+  tools: StackTool[];
 }
 
 export interface Award {
