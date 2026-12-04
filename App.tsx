@@ -9,7 +9,9 @@ import {
   Github,
   ArrowLeft,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { 
   PROJECTS, 
@@ -23,7 +25,7 @@ import {
 import { Routes, Route, Link, useParams, useLocation } from 'react-router-dom';
 import { Project, StackTool } from './types';
 import { BRAND } from './utils/brandIcons';
-import { SOCIAL_PROFILES, SITE_LAST_MODIFIED } from './config';
+import { SOCIAL_PROFILES } from './config';
 
 /** "a, b and c" — reads as prose in the summary sentence instead of a raw list. */
 const listPhrase = (items: string[]): string =>
@@ -51,93 +53,210 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
     (p) => p.category === project.category && p.slug !== project.slug
   ).slice(0, 3);
 
+  const [isLight, setIsLight] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('case-study-theme') === 'light';
+  });
+  const [activeSection, setActiveSection] = useState('problem');
+
+  const toggleTheme = () => {
+    setIsLight((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('case-study-theme', next ? 'light' : 'dark');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const sectionIds = ['problem', 'built', 'result', ...(related.length > 0 ? ['related'] : [])];
+    const handleScroll = () => {
+      const scrollY = window.scrollY + 180;
+      for (let i = sectionIds.length - 1; i >= 0; i--) {
+        const el = document.getElementById(sectionIds[i]);
+        if (el && el.offsetTop <= scrollY) {
+          setActiveSection(sectionIds[i]);
+          break;
+        }
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [related.length]);
+
+  const tocSections = [
+    { id: 'problem', label: 'The Problem' },
+    { id: 'built', label: 'How I Built It' },
+    { id: 'result', label: 'The Result' },
+    ...(related.length > 0 ? [{ id: 'related', label: 'Related' }] : []),
+  ];
+
+  const borderClass = isLight ? 'border-[#e6e6e6]' : 'border-[#2e2e2e]';
+  const mutedTextClass = isLight ? 'text-[#6b6b6b]' : 'text-[#a8a8a8]';
+  const primaryTextClass = isLight ? 'text-[#242424]' : 'text-[#f2f2f2]';
+
   return (
-    <div className="max-w-[850px] mx-auto px-4 sm:px-6 py-12 md:py-20 flex flex-col gap-10 sm:gap-12">
-      {/* A real link, not history.back(): a visitor arriving straight from search
-          or an AI citation has no history to go back to. */}
-      <Link
-        to="/projects"
-        className="flex items-center gap-2 text-sm text-secondary hover:text-white transition-colors w-fit group p-2 -ml-2"
+    <div className={`medium-reader transition-colors duration-200 ${isLight ? 'medium-reader-light' : ''}`}>
+      {/* Sticky 57px Medium-style top bar */}
+      <nav
+        aria-label="Case study navigation"
+        className={`sticky top-0 z-50 h-[57px] backdrop-blur-sm border-b ${borderClass} ${
+          isLight ? 'bg-white/95' : 'bg-[#171717]/95'
+        } px-4 sm:px-6 flex items-center justify-between transition-colors duration-200`}
       >
-        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-        <span>All projects</span>
-      </Link>
+        <Link
+          to="/projects"
+          className={`flex items-center gap-2 text-sm ${mutedTextClass} ${
+            isLight ? 'hover:text-[#242424]' : 'hover:text-[#f2f2f2]'
+          } transition-colors group`}
+        >
+          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
+          <span>All projects</span>
+        </Link>
 
-      <header className="flex flex-col gap-4">
-        <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest bg-zinc-900 border border-border px-3 py-1 rounded-full w-fit">
-          {project.category}
-        </span>
-        <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight leading-tight">{project.title}</h1>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
+            className={`flex items-center gap-1.5 text-xs ${mutedTextClass} ${
+              isLight
+                ? 'hover:text-[#242424] border-[#e6e6e6] hover:border-[#cccccc]'
+                : 'hover:text-[#f2f2f2] border-[#2e2e2e] hover:border-[#4a4a4a]'
+            } px-3 py-1.5 rounded-full border transition-colors cursor-pointer`}
+          >
+            {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+            <span>{isLight ? 'Dark' : 'Light'}</span>
+          </button>
+        </div>
+      </nav>
 
-        {/* The citable summary block. Self-contained on purpose: everything an
-            engine needs to quote this project sits in one paragraph. */}
-        <p className="text-base sm:text-lg text-zinc-300 leading-relaxed">
-          <strong className="font-semibold text-white">{project.title}</strong> is {article(project.category)}{' '}
-          {project.category} system built by Alyan Ali using {listPhrase(project.techStack)}. {project.outcome}
-        </p>
+      {/* Fixed right-margin minimal Table of Contents (desktop >= 904px) */}
+      <nav
+        aria-label="Table of contents"
+        className="hidden min-[904px]:flex fixed right-5 top-1/2 -translate-y-1/2 z-40 flex-col items-end gap-3"
+      >
+        {tocSections.map((sec) => {
+          const isActive = activeSection === sec.id;
+          return (
+            <a
+              key={sec.id}
+              href={`#${sec.id}`}
+              title={sec.label}
+              aria-label={sec.label}
+              className="group flex items-center gap-2 py-0.5"
+            >
+              <span className={`text-[11px] ${mutedTextClass} opacity-0 group-hover:opacity-100 transition-opacity`}>
+                {sec.label}
+              </span>
+              <span
+                className={`block h-[2px] rounded-full transition-all ${
+                  isActive
+                    ? `w-5 ${isLight ? 'bg-[#242424]' : 'bg-[#f2f2f2]'}`
+                    : `w-3 ${isLight ? 'bg-[#d4d4d4] group-hover:bg-[#6b6b6b]' : 'bg-[#4a4a4a] group-hover:bg-[#a8a8a8]'}`
+                }`}
+              />
+            </a>
+          );
+        })}
+      </nav>
 
-        <div className="flex flex-wrap gap-2">
+      {/* Centered 680px Medium reading column */}
+      <article className="max-w-[680px] mx-auto px-6 pt-10 sm:pt-14 pb-20">
+        <header className={`flex flex-col pb-8 border-b ${borderClass}`}>
+          <span
+            className={`text-[11px] font-medium ${mutedTextClass} uppercase tracking-wider ${
+              isLight ? 'bg-[#f2f2f2]' : 'bg-[#242424]'
+            } px-3 py-1 rounded-full w-fit mb-5`}
+          >
+            {project.category}
+          </span>
+
+          <h1 className="medium-reader-title mb-3">{project.title}</h1>
+
+          {/* Citable summary / Medium subtitle */}
+          <p className="medium-reader-subtitle">
+            {project.title} is {article(project.category)} {project.category} system built using{' '}
+            {listPhrase(project.techStack)}.
+          </p>
+        </header>
+
+        {/* Section 1: Problem */}
+        <section id="problem" className="scroll-mt-20">
+          <h2 className="medium-reader-h2 mb-3">1. What problem did {project.title} solve?</h2>
+          <p className="medium-reader-body">{project.problem}</p>
+        </section>
+
+        {/* Section 2: How I built it */}
+        <section id="built" className="scroll-mt-20">
+          <h2 className="medium-reader-h2 mb-4">2. How I built it</h2>
+          <ul className="flex flex-col gap-5">
+            {project.whatIBuilt.map((feature, idx) => (
+              <li key={idx} className="flex items-start gap-3.5 medium-reader-body">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#a8a8a8] mt-[13px] shrink-0" />
+                <span>{feature}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Section 3: Result */}
+        <section id="result" className="scroll-mt-20">
+          <h2 className="medium-reader-h2 mb-5">3. What was the result?</h2>
+          <blockquote className="medium-reader-quote my-6">{project.outcome}</blockquote>
+        </section>
+
+        {/* Medium-style topic / tech stack pills */}
+        <div className={`flex flex-wrap gap-2 mt-12 pt-8 border-t ${borderClass}`}>
           {project.techStack.map((tech) => (
             <span
               key={tech}
-              className="px-3 py-1.5 bg-zinc-900 border border-border rounded-lg text-xs sm:text-sm font-medium text-zinc-300"
+              className={`px-4 py-2 rounded-full text-[13px] transition-colors ${
+                isLight
+                  ? 'bg-[#f2f2f2] hover:bg-[#e6e6e6] text-[#242424]'
+                  : 'bg-[#242424] hover:bg-[#2e2e2e] text-[#e6e6e6]'
+              }`}
             >
               {tech}
             </span>
           ))}
         </div>
 
-        <p className="text-xs text-tertiary font-mono">Last updated {SITE_LAST_MODIFIED}</p>
-      </header>
+        {/* Related Projects */}
+        {related.length > 0 && (
+          <section id="related" className={`mt-12 pt-8 border-t ${borderClass} scroll-mt-20`}>
+            <h2 className={`text-base font-semibold ${primaryTextClass} mb-4`}>
+              More {project.category} case studies
+            </h2>
+            <ul className="flex flex-col gap-3">
+              {related.map((p) => (
+                <li key={p.slug}>
+                  <Link
+                    to={`/projects/${p.slug}`}
+                    className={`text-base ${mutedTextClass} ${
+                      isLight ? 'hover:text-[#242424]' : 'hover:text-[#f2f2f2]'
+                    } transition-colors inline-flex items-center gap-1.5 group`}
+                  >
+                    <span>{p.title}</span>
+                    <ArrowUpRight
+                      className={`w-4 h-4 ${
+                        isLight ? 'text-[#999999] group-hover:text-[#242424]' : 'text-[#6b6b6b] group-hover:text-[#f2f2f2]'
+                      } transition-colors`}
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base sm:text-lg font-semibold text-white">
-          What problem did {project.title} solve?
-        </h2>
-        <p className="text-sm sm:text-base text-secondary leading-relaxed">{project.problem}</p>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base sm:text-lg font-semibold text-white">How I built it</h2>
-        <ul className="flex flex-col gap-2.5">
-          {project.whatIBuilt.map((feature, idx) => (
-            <li key={idx} className="flex items-start gap-3 text-sm sm:text-base text-secondary">
-              <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 mt-2 shrink-0" />
-              <span className="leading-relaxed">{feature}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base sm:text-lg font-semibold text-white">What was the result?</h2>
-        <p className="text-sm sm:text-base text-secondary leading-relaxed p-4 bg-zinc-900/30 rounded-xl border border-border/80">
-          {project.outcome}
-        </p>
-      </section>
-
-      {related.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-base sm:text-lg font-semibold text-white">Related {project.category} projects</h2>
-          <ul className="flex flex-col gap-2">
-            {related.map((p) => (
-              <li key={p.slug}>
-                <Link
-                  to={`/projects/${p.slug}`}
-                  className="text-sm sm:text-base text-secondary hover:text-white transition-colors inline-flex items-center gap-1.5 group"
-                >
-                  {p.title}
-                  <ArrowUpRight className="w-3.5 h-3.5 text-tertiary group-hover:text-white transition-colors" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <footer className="flex justify-between items-center gap-4 text-xs sm:text-sm text-tertiary pt-8 border-t border-border">
-        <p>© Copyright 2025 Alyan Ali</p>
-      </footer>
+        <footer className={`flex justify-between items-center gap-4 text-xs ${mutedTextClass} mt-14 pt-8 border-t ${borderClass}`}>
+          <p>© Copyright 2025 Alyan Ali</p>
+        </footer>
+      </article>
     </div>
   );
 };
