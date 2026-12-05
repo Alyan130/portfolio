@@ -89,8 +89,20 @@ const listPhrase = (items: string[]): string =>
     ? items.join('')
     : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 
-/** "a"/"an" by leading vowel sound, so "an Agentic AI system" reads correctly. */
+/** "a"/"an" by leading vowel sound, so "an AI system" reads correctly. */
 const article = (word: string): string => (/^[aeiou]/i.test(word) ? 'an' : 'a');
+
+/** Plural label for filter chips and "More … case studies". */
+const CATEGORY_PLURAL: Record<Project['category'], string> = {
+  'Business Automation': 'Business Automation',
+  'AI System': 'AI Systems'
+};
+
+/** How the category reads mid-sentence: "a business automation", "an AI system". */
+const CATEGORY_PHRASE: Record<Project['category'], string> = {
+  'Business Automation': 'business automation',
+  'AI System': 'AI system'
+};
 
 /**
  * Case study walkthrough video. Shows only the poster frame and a play button
@@ -264,7 +276,7 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
 
           {/* Citable summary / Medium subtitle */}
           <p className="medium-reader-subtitle">
-            {project.title} is {article(project.category)} {project.category} system built using{' '}
+            {project.title} is {article(CATEGORY_PHRASE[project.category])} {CATEGORY_PHRASE[project.category]} built using{' '}
             {listPhrase(project.techStack)}.
           </p>
 
@@ -316,7 +328,7 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
         {related.length > 0 && (
           <section id="related" className={`mt-12 pt-8 border-t ${borderClass} scroll-mt-20`}>
             <h2 className={`text-base font-semibold ${primaryTextClass} mb-4`}>
-              More {project.category} case studies
+              More {CATEGORY_PLURAL[project.category]} case studies
             </h2>
             <ul className="flex flex-col gap-3">
               {related.map((p) => (
@@ -762,7 +774,7 @@ export const ProjectsPage: React.FC = () => {
 
         {/* Category filter chips */}
         <div className="flex flex-wrap gap-2.5 mb-6">
-          {(['All', 'Automation', 'Agentic AI', 'Full Stack AI', 'Voice AI'] as const).map((cat) => (
+          {(['All', 'Business Automation', 'AI System'] as const).map((cat) => (
             <button
               key={cat}
               onClick={() => setFilter(cat)}
@@ -773,7 +785,7 @@ export const ProjectsPage: React.FC = () => {
                   : 'bg-zinc-900/40 text-zinc-400 border-border/60 hover:text-primary hover:border-zinc-700'
               }`}
             >
-              {cat}
+              {cat === 'All' ? cat : CATEGORY_PLURAL[cat]}
             </button>
           ))}
         </div>

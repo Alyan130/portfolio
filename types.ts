@@ -14,7 +14,7 @@ export interface Project {
    * <path>.jpg poster frame alongside each other.
    */
   video?: string;
-  category: 'Automation' | 'Voice AI' | 'Agentic AI' | 'Full Stack AI';
+  category: 'Business Automation' | 'AI System';
   link: string;
   problem: string;
   whatIBuilt: string[];

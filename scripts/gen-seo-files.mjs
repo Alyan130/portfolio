@@ -81,7 +81,7 @@ const llms = `# Alyan Ali — AI Engineer
 
 ## Core pages
 - [Home](${SITE_URL}/): Profile, experience, technical skills, and contact.
-- [All projects](${SITE_URL}/projects): Every case study, filterable by Automation, Voice AI, and Agentic AI.
+- [All projects](${SITE_URL}/projects): Every case study, filterable by Business Automation and AI Systems.
 
 ## Project case studies
 ${projectRoutes.map((r) => `- [${r.title.split(' — ')[0]}](${r.canonical}): ${r.description}`).join('\n')}

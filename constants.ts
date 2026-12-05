@@ -18,7 +18,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Job Scraping System",
     slug: "linkedin-job-scraping-system",
-    category: "Automation",
+    category: "Business Automation",
     link: "#",
     problem: "The client was manually searching jobs on LinkedIn, checking if they matched their skills, writing cover letters, and managing everything in spreadsheets. The process was slow and repetitive.",
     whatIBuilt: [
@@ -34,7 +34,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Auto Posting System",
     slug: "ai-social-media-auto-posting",
-    category: "Automation",
+    category: "Business Automation",
     link: "#",
     problem: "Writing and posting content manually across LinkedIn, X, and Facebook was taking too much time and making consistency difficult.",
     whatIBuilt: [
@@ -50,7 +50,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Lead Qualifier Outbound Agent",
     slug: "outbound-lead-qualifier-voice-agent",
-    category: "Voice AI",
+    category: "Business Automation",
     link: "#",
     problem: "The insurance agency manually called every lead, qualified them by hand, and updated CRM records manually, which caused delays and missed opportunities.",
     whatIBuilt: [
@@ -65,7 +65,7 @@ export const PROJECTS: Project[] = [
   {
     title: "HR Sales Recruitment Agent",
     slug: "hr-recruitment-chat-agent",
-    category: "Agentic AI",
+    category: "Business Automation",
     link: "#",
     problem: "The business was running job ads but had no proper system to engage, qualify, or schedule candidates after they filled out forms.",
     whatIBuilt: [
@@ -81,7 +81,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Member Acquisition Automation",
     slug: "gym-member-acquisition-automation",
-    category: "Automation",
+    category: "Business Automation",
     link: "#",
     problem: "Gym leads were becoming cold because staff could not follow up quickly after users signed up for trial passes.",
     whatIBuilt: [
@@ -97,7 +97,7 @@ export const PROJECTS: Project[] = [
     title: "Logistics Operations System",
     slug: "logistics-route-optimization-system",
     video: "/videos/logistics-route-optimization-system",
-    category: "Agentic AI",
+    category: "AI System",
     link: "#",
     problem: "The client managed orders, driver coordination, and route planning manually through spreadsheets, leading to delays and higher fuel costs.",
     whatIBuilt: [
@@ -114,7 +114,7 @@ export const PROJECTS: Project[] = [
     title: "Medicare Data Pipeline",
     slug: "medicare-cpt-data-pipeline",
     video: "/videos/medicare-cpt-data-pipeline",
-    category: "Full Stack AI",
+    category: "Business Automation",
     link: "#",
     problem: "The client manually collected CPT codes from multiple government sources and managed everything in spreadsheets, which became difficult for the team to handle.",
     whatIBuilt: [
@@ -130,7 +130,7 @@ export const PROJECTS: Project[] = [
     title: "Lead Outreaching System",
     slug: "multichannel-lead-outreach-system",
     video: "/videos/multichannel-lead-outreach-system",
-    category: "Full Stack AI",
+    category: "AI System",
     link: "#",
     problem: "The outbound sales team struggled with scattered leads, delayed follow-ups, and poor visibility into campaign performance and lead intent.",
     whatIBuilt: [
@@ -146,7 +146,7 @@ export const PROJECTS: Project[] = [
     title: "Multi-tenant Podcast Content System",
     slug: "multi-tenant-podcast-content-platform",
     video: "/videos/multi-tenant-podcast-content-platform",
-    category: "Full Stack AI",
+    category: "AI System",
     link: "#",
     problem: "The client managed prompts, content, and publishing workflows across different tools like Google Sheets and Notion, making everything scattered and hard to manage.",
     whatIBuilt: [
@@ -163,7 +163,7 @@ export const PROJECTS: Project[] = [
     title: "Hive Mind",
     slug: "hive-mind-project-memory-agent",
     video: "/videos/hive-mind-project-memory-agent",
-    category: "Agentic AI",
+    category: "AI System",
     link: "#",
     problem: "Project context and important decisions were getting lost over time, causing confusion, scope mismatches, and communication issues within teams.",
     whatIBuilt: [
@@ -179,7 +179,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Ecommerce Virtual Voice Assistant",
     slug: "ecommerce-voice-assistant",
-    category: "Voice AI",
+    category: "Business Automation",
     link: "#",
     problem: "The client needed a way to handle customer calls without relying on staff for every product and order inquiry. Customers also needed quick answers about product availability and recommendations.",
     whatIBuilt: [
@@ -196,7 +196,7 @@ export const PROJECTS: Project[] = [
     title: "AI Maintenance Dispatcher",
     slug: "ai-maintenance-dispatcher",
     video: "/videos/ai-maintenance-dispatcher",
-    category: "Agentic AI",
+    category: "AI System",
     link: "#",
     problem: "Property managers were manually handling maintenance requests, deciding priorities, assigning vendors, and following up. This made it easy for important issues to get delayed or missed.",
     whatIBuilt: [
