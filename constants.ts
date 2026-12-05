@@ -96,6 +96,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Logistics Operations System",
     slug: "logistics-route-optimization-system",
+    video: "/videos/logistics-route-optimization-system",
     category: "Agentic AI",
     link: "#",
     problem: "The client managed orders, driver coordination, and route planning manually through spreadsheets, leading to delays and higher fuel costs.",
@@ -112,6 +113,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Medicare Data Pipeline",
     slug: "medicare-cpt-data-pipeline",
+    video: "/videos/medicare-cpt-data-pipeline",
     category: "Full Stack AI",
     link: "#",
     problem: "The client manually collected CPT codes from multiple government sources and managed everything in spreadsheets, which became difficult for the team to handle.",
@@ -127,6 +129,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Lead Outreaching System",
     slug: "multichannel-lead-outreach-system",
+    video: "/videos/multichannel-lead-outreach-system",
     category: "Full Stack AI",
     link: "#",
     problem: "The outbound sales team struggled with scattered leads, delayed follow-ups, and poor visibility into campaign performance and lead intent.",
@@ -142,6 +145,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Multi-tenant Podcast Content System",
     slug: "multi-tenant-podcast-content-platform",
+    video: "/videos/multi-tenant-podcast-content-platform",
     category: "Full Stack AI",
     link: "#",
     problem: "The client managed prompts, content, and publishing workflows across different tools like Google Sheets and Notion, making everything scattered and hard to manage.",
@@ -158,6 +162,7 @@ export const PROJECTS: Project[] = [
   {
     title: "Hive Mind",
     slug: "hive-mind-project-memory-agent",
+    video: "/videos/hive-mind-project-memory-agent",
     category: "Agentic AI",
     link: "#",
     problem: "Project context and important decisions were getting lost over time, causing confusion, scope mismatches, and communication issues within teams.",
@@ -190,6 +195,7 @@ export const PROJECTS: Project[] = [
   {
     title: "AI Maintenance Dispatcher",
     slug: "ai-maintenance-dispatcher",
+    video: "/videos/ai-maintenance-dispatcher",
     category: "Agentic AI",
     link: "#",
     problem: "Property managers were manually handling maintenance requests, deciding priorities, assigning vendors, and following up. This made it easy for important issues to get delayed or missed.",

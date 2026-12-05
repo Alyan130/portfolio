@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, createContext, useContext } from 'react';
 import { 
   ArrowUpRight, 
   Download, 
@@ -11,7 +11,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Sun,
-  Moon
+  Moon,
+  Play
 } from 'lucide-react';
 import { 
   PROJECTS, 
@@ -26,6 +27,61 @@ import { Routes, Route, Link, useParams, useLocation } from 'react-router-dom';
 import { Project, StackTool } from './types';
 import { BRAND } from './utils/brandIcons';
 import { SOCIAL_PROFILES } from './config';
+import ProjectCover from './ProjectCover';
+
+/* ------------------------------------------------------------------ */
+/* Theme — one switch for the whole site                               */
+/* ------------------------------------------------------------------ */
+
+type Theme = 'dark' | 'light';
+const ThemeContext = createContext<{ theme: Theme; toggleTheme: () => void }>({
+  theme: 'dark',
+  toggleTheme: () => {}
+});
+const useTheme = () => useContext(ThemeContext);
+
+/**
+ * Colours are driven by `data-theme` on <html> (see index.css). An inline script
+ * in index.html applies the saved value before paint; state starts as 'dark' so
+ * the prerendered markup hydrates cleanly, then syncs from the attribute.
+ */
+const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [theme, setTheme] = useState<Theme>('dark');
+
+  useEffect(() => {
+    setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+  }, []);
+
+  const toggleTheme = () => {
+    const next: Theme = theme === 'light' ? 'dark' : 'light';
+    setTheme(next);
+    if (next === 'light') document.documentElement.setAttribute('data-theme', 'light');
+    else document.documentElement.removeAttribute('data-theme');
+    try {
+      localStorage.setItem('theme', next);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;
+};
+
+const ThemeToggle: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const { theme, toggleTheme } = useTheme();
+  const isLight = theme === 'light';
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
+      className={`flex items-center gap-1.5 text-xs text-secondary hover:text-primary border border-border hover:border-zinc-600 px-3 py-1.5 rounded-full transition-colors cursor-pointer ${className}`}
+    >
+      {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+      <span>{isLight ? 'Dark' : 'Light'}</span>
+    </button>
+  );
+};
 
 /** "a, b and c" — reads as prose in the summary sentence instead of a raw list. */
 const listPhrase = (items: string[]): string =>
@@ -35,6 +91,61 @@ const listPhrase = (items: string[]): string =>
 
 /** "a"/"an" by leading vowel sound, so "an Agentic AI system" reads correctly. */
 const article = (word: string): string => (/^[aeiou]/i.test(word) ? 'an' : 'a');
+
+/**
+ * Case study walkthrough video. Shows only the poster frame and a play button
+ * until clicked, so no video bytes load unless the visitor asks for them.
+ * The renders have no audio track, hence muted/playsInline.
+ */
+const CaseStudyVideo: React.FC<{ src: string; title: string }> = ({ src, title }) => {
+  const [playing, setPlaying] = useState(false);
+
+  return (
+    <figure className="mt-8">
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[var(--mr-border)] bg-[var(--mr-surface)]">
+        {playing ? (
+          <video
+            className="absolute inset-0 h-full w-full object-cover"
+            poster={`${src}.jpg`}
+            controls
+            autoPlay
+            muted
+            playsInline
+            preload="auto"
+            aria-label={`${title} walkthrough video`}
+          >
+            <source src={`${src}.webm`} type="video/webm" />
+            <source src={`${src}.mp4`} type="video/mp4" />
+          </video>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setPlaying(true)}
+            aria-label={`Play ${title} walkthrough video`}
+            className="group absolute inset-0 h-full w-full cursor-pointer"
+          >
+            <img
+              src={`${src}.jpg`}
+              alt=""
+              width={1280}
+              height={720}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+            />
+            <span className="absolute inset-0 bg-black/20 transition-colors group-hover:bg-black/10" />
+            <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#171717] shadow-lg transition-transform duration-200 group-hover:scale-105 group-focus-visible:ring-2 group-focus-visible:ring-white">
+              <Play className="ml-0.5 h-6 w-6 fill-current" />
+            </span>
+          </button>
+        )}
+      </div>
+      <figcaption className="mt-3 text-center text-sm font-sans text-[var(--mr-muted)]">
+        A short walkthrough of {title}.
+      </figcaption>
+    </figure>
+  );
+};
 
 /**
  * Full-page case study for a single project.
@@ -53,23 +164,9 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
     (p) => p.category === project.category && p.slug !== project.slug
   ).slice(0, 3);
 
-  const [isLight, setIsLight] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return localStorage.getItem('case-study-theme') === 'light';
-  });
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
   const [activeSection, setActiveSection] = useState('problem');
-
-  const toggleTheme = () => {
-    setIsLight((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('case-study-theme', next ? 'light' : 'dark');
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  };
 
   useEffect(() => {
     const sectionIds = ['problem', 'built', 'result', ...(related.length > 0 ? ['related'] : [])];
@@ -118,19 +215,7 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
         </Link>
 
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
-            className={`flex items-center gap-1.5 text-xs ${mutedTextClass} ${
-              isLight
-                ? 'hover:text-[#242424] border-[#e6e6e6] hover:border-[#cccccc]'
-                : 'hover:text-[#f2f2f2] border-[#2e2e2e] hover:border-[#4a4a4a]'
-            } px-3 py-1.5 rounded-full border transition-colors cursor-pointer`}
-          >
-            {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-            <span>{isLight ? 'Dark' : 'Light'}</span>
-          </button>
+          <ThemeToggle />
         </div>
       </nav>
 
@@ -182,6 +267,8 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
             {project.title} is {article(project.category)} {project.category} system built using{' '}
             {listPhrase(project.techStack)}.
           </p>
+
+          {project.video && <CaseStudyVideo src={project.video} title={project.title} />}
         </header>
 
         {/* Section 1: Problem */}
@@ -290,7 +377,7 @@ const Timeline: React.FC = () => {
   return (
     <section>
       <div className="flex items-center gap-4 mb-8">
-        <h2 className="text-lg sm:text-xl font-medium whitespace-nowrap">Experience / Education</h2>
+        <h2 className="medium-reader-h2 !mt-0 whitespace-nowrap">Experience / Education</h2>
         <div className="h-px flex-grow bg-border" />
       </div>
 
@@ -392,13 +479,13 @@ const StackSlider: React.FC = () => {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg sm:text-xl lg:text-2xl font-medium">Technical Skills</h2>
+        <h2 className="medium-reader-h2 !mt-0">Technical Skills</h2>
         <div className="flex items-center gap-2">
           <button
             onClick={() => goTo(active - 1)}
             disabled={active === 0}
             aria-label="Previous skill group"
-            className="p-1.5 rounded-lg bg-zinc-900 border border-border text-secondary enabled:hover:text-white enabled:hover:border-zinc-600 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            className="p-1.5 rounded-lg bg-zinc-900 border border-border text-secondary enabled:hover:text-primary enabled:hover:border-zinc-600 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -406,7 +493,7 @@ const StackSlider: React.FC = () => {
             onClick={() => goTo(active + 1)}
             disabled={active === STACK.length - 1}
             aria-label="Next skill group"
-            className="p-1.5 rounded-lg bg-zinc-900 border border-border text-secondary enabled:hover:text-white enabled:hover:border-zinc-600 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            className="p-1.5 rounded-lg bg-zinc-900 border border-border text-secondary enabled:hover:text-primary enabled:hover:border-zinc-600 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -438,7 +525,7 @@ const StackSlider: React.FC = () => {
                       tool={tool}
                       className="w-4 h-4 sm:w-[18px] sm:h-[18px] lg:w-5 lg:h-5 shrink-0 transition-transform group-hover/tool:scale-110"
                     />
-                    <span className="text-xs sm:text-sm lg:text-base font-medium text-zinc-300 group-hover/tool:text-white transition-colors whitespace-nowrap">
+                    <span className="text-xs sm:text-sm lg:text-base font-medium text-zinc-300 group-hover/tool:text-primary transition-colors whitespace-nowrap">
                       {tool.name}
                     </span>
                   </span>
@@ -467,7 +554,7 @@ const StackSlider: React.FC = () => {
 };
 
 /**
- * Image-less project card: title, a short hook, and the tech stack as chips.
+ * Project card: the animated cover (see ProjectCover.tsx) is the whole card.
  *
  * Rendered as a real <Link> (an <a href>) rather than a button with a click
  * handler — crawlers and AI bots follow hrefs, so this is what makes the case
@@ -476,25 +563,13 @@ const StackSlider: React.FC = () => {
 const CompactProjectCard: React.FC<{ project: Project }> = ({ project }) => (
   <Link
     to={`/projects/${project.slug}`}
-    className="group text-left w-full h-full flex flex-col gap-3 p-4 sm:p-5 rounded-xl bg-card border border-border hover:border-zinc-700 hover:bg-zinc-900/40 transition-colors"
+    className="group relative block rounded-2xl overflow-hidden border border-border hover:border-zinc-600 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
   >
-    <div className="flex items-start justify-between gap-3">
-      <h3 className="font-semibold text-base sm:text-lg text-primary leading-snug">{project.title}</h3>
-      <ArrowUpRight className="w-4 h-4 mt-1 shrink-0 text-tertiary group-hover:text-white transition-colors" />
-    </div>
-
-    <p className="text-sm text-secondary leading-relaxed line-clamp-3">{project.problem}</p>
-
-    <div className="flex flex-wrap gap-1.5 mt-auto pt-1">
-      {project.techStack.map((tech) => (
-        <span
-          key={tech}
-          className="px-2 py-1 rounded border border-border bg-zinc-900/60 text-[10px] font-medium uppercase tracking-wider text-zinc-400 group-hover:text-zinc-300 transition-colors"
-        >
-          {tech}
-        </span>
-      ))}
-    </div>
+    <ProjectCover slug={project.slug} title={project.title} />
+    <ArrowUpRight
+      aria-hidden="true"
+      className="absolute top-3 right-3 w-4 h-4 text-[#5e6168] group-hover:text-[#f2f1ee] transition-colors"
+    />
   </Link>
 );
 
@@ -592,7 +667,7 @@ const ContactForm: React.FC = () => {
         <button
           type="submit"
           disabled={status === 'sending'}
-          className="w-full bg-white text-black font-semibold text-sm sm:text-base py-3.5 rounded-lg hover:bg-zinc-200 active:scale-[0.98] transition-all disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
+          className="w-full bg-primary text-background font-semibold text-sm sm:text-base py-3.5 rounded-lg hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
         >
           {status === 'sending' ? 'Sending…' : 'Send Message'}
         </button>
@@ -609,8 +684,13 @@ const ContactForm: React.FC = () => {
 };
 
 /** Shared page shell. Every route renders inside this. */
-const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="min-h-screen bg-background text-primary selection:bg-zinc-800 selection:text-white font-sans overflow-x-hidden">
+const Layout: React.FC<{ children: React.ReactNode; showToggle?: boolean }> = ({ children, showToggle = true }) => (
+  <div className="min-h-screen bg-background text-primary selection:bg-zinc-800 selection:text-primary font-sans overflow-x-hidden">
+    {showToggle && (
+      <div className="fixed top-3 right-3 sm:top-4 sm:right-5 z-50">
+        <ThemeToggle className="bg-background/90 backdrop-blur-sm" />
+      </div>
+    )}
     {children}
   </div>
 );
@@ -643,7 +723,7 @@ export const CaseStudyPage: React.FC = () => {
   if (!project) return <NotFoundPage />;
 
   return (
-    <Layout>
+    <Layout showToggle={false}>
       <CaseStudy project={project} />
     </Layout>
   );
@@ -669,7 +749,7 @@ export const ProjectsPage: React.FC = () => {
       <div className="max-w-[850px] mx-auto px-4 sm:px-6 py-12 md:py-20 flex flex-col gap-8 sm:gap-10">
         <Link
           to="/"
-          className="flex items-center gap-2 text-sm text-secondary hover:text-white transition-colors w-fit group p-2 -ml-2"
+          className="flex items-center gap-2 text-sm text-secondary hover:text-primary transition-colors w-fit group p-2 -ml-2"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
           <span>Back to Home</span>
@@ -690,7 +770,7 @@ export const ProjectsPage: React.FC = () => {
               className={`px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-full transition-all duration-200 border ${
                 filter === cat
                   ? 'bg-zinc-100 text-zinc-950 border-zinc-100 hover:bg-zinc-200'
-                  : 'bg-zinc-900/40 text-zinc-400 border-border/60 hover:text-white hover:border-zinc-700'
+                  : 'bg-zinc-900/40 text-zinc-400 border-border/60 hover:text-primary hover:border-zinc-700'
               }`}
             >
               {cat}
@@ -723,7 +803,7 @@ export const NotFoundPage: React.FC = () => (
       <p className="text-base text-secondary">That page doesn't exist. Try the projects index instead.</p>
       <Link
         to="/projects"
-        className="flex items-center gap-2 text-sm text-secondary hover:text-white transition-colors group p-2 -ml-2"
+        className="flex items-center gap-2 text-sm text-secondary hover:text-primary transition-colors group p-2 -ml-2"
       >
         <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
         <span>All projects</span>
@@ -759,14 +839,14 @@ export const HomePage: React.FC = () => {
 
   return (
     <Layout>
-      <div className="max-w-[850px] mx-auto px-4 sm:px-6 py-8 sm:py-20 flex flex-col gap-14 sm:gap-18">
+      <div className="medium-reader !bg-transparent !min-h-0 max-w-[850px] mx-auto px-4 sm:px-6 py-8 sm:py-20 flex flex-col gap-14 sm:gap-18">
         {/* Header Section */}
         <header className="flex flex-col gap-6 sm:gap-8">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
             <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-5">
               <div className="flex flex-col gap-1">
-                <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight">Alyan Ali</h1>
-                <p className="text-base sm:text-lg text-secondary">AI Engineer</p>
+                <h1 className="medium-reader-title">Alyan Ali</h1>
+                <p className="medium-reader-subtitle">AI Engineer</p>
                 <div className="flex items-center justify-center sm:justify-start gap-1.5 text-sm text-secondary mt-1">
                   <MapPin className="w-4 h-4" />
                   <span>Karachi, Pakistan</span>
@@ -783,7 +863,7 @@ export const HomePage: React.FC = () => {
             <div className="flex flex-row md:flex-col justify-center gap-3 shrink-0">
               <button
                 onClick={scrollToContact}
-                className="flex flex-1 md:flex-none items-center justify-center md:justify-start gap-2 text-sm text-secondary hover:text-white transition-colors group p-2 bg-zinc-900 md:bg-transparent border border-border md:border-none rounded-lg"
+                className="flex flex-1 md:flex-none items-center justify-center md:justify-start gap-2 text-sm text-secondary hover:text-primary transition-colors group p-2 bg-zinc-900 md:bg-transparent border border-border md:border-none rounded-lg"
               >
                 <ArrowUpRight className="w-4 h-4" />
                 <span>Contact Me</span>
@@ -793,7 +873,7 @@ export const HomePage: React.FC = () => {
                 download="alyan_ali_resume.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex flex-1 md:flex-none items-center justify-center md:justify-start gap-2 text-sm text-secondary hover:text-white transition-colors p-2 bg-zinc-900 md:bg-transparent border border-border md:border-none rounded-lg"
+                className="flex flex-1 md:flex-none items-center justify-center md:justify-start gap-2 text-sm text-secondary hover:text-primary transition-colors p-2 bg-zinc-900 md:bg-transparent border border-border md:border-none rounded-lg"
               >
                 <Download className="w-4 h-4" />
                 <span>Download Resume</span>
@@ -804,7 +884,7 @@ export const HomePage: React.FC = () => {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm border-t border-border pt-6">
             <a
               href="mailto:alyankhi124@gmail.com"
-              className="flex items-center gap-2 text-secondary hover:text-white transition-colors p-1"
+              className="flex items-center gap-2 text-secondary hover:text-primary transition-colors p-1"
             >
               <Copy className="w-4 h-4" />
               <span className="truncate max-w-[200px] sm:max-w-none">alyankhi124@gmail.com</span>
@@ -814,7 +894,7 @@ export const HomePage: React.FC = () => {
                 href={SOCIAL_PROFILES[0]}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-secondary hover:text-white transition-colors p-1"
+                className="flex items-center gap-1.5 text-secondary hover:text-primary transition-colors p-1"
                 aria-label="LinkedIn"
               >
                 <Linkedin className="w-4 h-4" />
@@ -824,7 +904,7 @@ export const HomePage: React.FC = () => {
                 href={SOCIAL_PROFILES[1]}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-secondary hover:text-white transition-colors p-1"
+                className="flex items-center gap-1.5 text-secondary hover:text-primary transition-colors p-1"
                 aria-label="GitHub"
               >
                 <Github className="w-4 h-4" />
@@ -836,13 +916,13 @@ export const HomePage: React.FC = () => {
 
         {/* About Me */}
         <section>
-          <h2 className="text-lg sm:text-xl font-medium mb-4">About me</h2>
-          <div className="text-secondary text-sm sm:text-base leading-relaxed space-y-4">
-            <p>
+          <h2 className="medium-reader-h2 !mt-0 mb-4">About me</h2>
+          <div className="space-y-5">
+            <p className="medium-reader-body">
               Hi, I'm Alyan Ali. I build practical AI systems and automations that help businesses save time, improve
               operations, and scale efficiently.
             </p>
-            <p>
+            <p className="medium-reader-body">
               My approach is simple: I first understand the problem, gather the requirements, and then identify where AI
               and automation can actually add value.
             </p>
@@ -853,10 +933,10 @@ export const HomePage: React.FC = () => {
         {PROJECTS.length > 0 && (
           <section>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg sm:text-xl font-medium">My Recent Work</h2>
+              <h2 className="medium-reader-h2 !mt-0">My Recent Work</h2>
               <Link
                 to="/projects"
-                className="text-sm text-secondary hover:text-white flex items-center gap-1 transition-colors p-1"
+                className="text-sm text-secondary hover:text-primary flex items-center gap-1 transition-colors p-1"
               >
                 View all <ArrowUpRight className="w-4 h-4" />
               </Link>
@@ -882,7 +962,7 @@ export const HomePage: React.FC = () => {
 
         {/* Let's Talk */}
         <section id="lets-talk" className="scroll-mt-12 sm:scroll-mt-20">
-          <h2 className="text-lg sm:text-xl font-medium mb-8">Let's talk</h2>
+          <h2 className="medium-reader-h2 !mt-0 mb-8">Let's talk</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-12">
             <div className="space-y-6 sm:space-y-8">
               <div>
@@ -895,7 +975,7 @@ export const HomePage: React.FC = () => {
                   <span className="text-xs text-tertiary block mb-1 uppercase tracking-wider">Email</span>
                   <a
                     href="mailto:alyankhi124@gmail.com"
-                    className="text-sm sm:text-base text-secondary hover:text-white flex items-center gap-2 transition-colors break-all"
+                    className="text-sm sm:text-base text-secondary hover:text-primary flex items-center gap-2 transition-colors break-all"
                   >
                     <Copy className="w-4 h-4 shrink-0" /> alyankhi124@gmail.com
                   </a>
@@ -905,7 +985,7 @@ export const HomePage: React.FC = () => {
                   <span className="text-xs text-tertiary block mb-1 uppercase tracking-wider">Phone</span>
                   <a
                     href="tel:03178384793"
-                    className="text-sm sm:text-base text-secondary hover:text-white flex items-center gap-2 transition-colors"
+                    className="text-sm sm:text-base text-secondary hover:text-primary flex items-center gap-2 transition-colors"
                   >
                     <Phone className="w-4 h-4 shrink-0" /> 03178384793
                   </a>
@@ -919,7 +999,7 @@ export const HomePage: React.FC = () => {
                     href={SOCIAL_PROFILES[0]}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-sm sm:text-base text-secondary hover:text-white transition-colors"
+                    className="flex items-center gap-2 text-sm sm:text-base text-secondary hover:text-primary transition-colors"
                   >
                     <Linkedin className="w-4 h-4 shrink-0" /> LinkedIn
                   </a>
@@ -927,7 +1007,7 @@ export const HomePage: React.FC = () => {
                     href={SOCIAL_PROFILES[1]}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-sm sm:text-base text-secondary hover:text-white transition-colors"
+                    className="flex items-center gap-2 text-sm sm:text-base text-secondary hover:text-primary transition-colors"
                   >
                     <Github className="w-4 h-4 shrink-0" /> GitHub
                   </a>
@@ -952,7 +1032,7 @@ export const HomePage: React.FC = () => {
 /** Route table, shared by the browser entry and the prerenderer. */
 function App() {
   return (
-    <>
+    <ThemeProvider>
       <ScrollToTop />
       <Routes>
         <Route path="/" element={<HomePage />} />
@@ -960,7 +1040,7 @@ function App() {
         <Route path="/projects/:slug" element={<CaseStudyPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-    </>
+    </ThemeProvider>
   );
 }
 

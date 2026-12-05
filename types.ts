@@ -8,6 +8,12 @@ export interface Project {
    * not silently change a URL that is already indexed and linked.
    */
   slug: string;
+  /**
+   * Optional walkthrough video, as a path without extension under /public
+   * (e.g. "/videos/my-project"). Expects <path>.webm, <path>.mp4 and a
+   * <path>.jpg poster frame alongside each other.
+   */
+  video?: string;
   category: 'Automation' | 'Voice AI' | 'Agentic AI' | 'Full Stack AI';
   link: string;
   problem: string;
