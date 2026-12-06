@@ -244,3 +244,71 @@ html[data-theme='light'] .medium-reader {
     padding-left: 30px;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Motion: light entrance + hover transitions. All off for reduced motion. */
+/* ------------------------------------------------------------------ */
+
+/* Hero entrance on page load. Pure CSS, so it also runs on prerendered HTML. */
+@keyframes enter-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.enter {
+  animation: enter-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Scroll reveal. Elements only hide once the script is running
+   (html.reveal-ready), so the page never depends on JS to be readable. */
+.reveal-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--d, 0ms);
+}
+.reveal-ready [data-reveal][data-in] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Project card: lift on hover, CTA pill fills in, arrow nudges. */
+.project-card {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.project-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55);
+}
+.card-cta {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+.project-card:hover .card-cta,
+.project-card:focus-visible .card-cta {
+  background-color: #f2f1ee;
+  border-color: #f2f1ee;
+  color: #0b0c0e;
+}
+
+/* Little icon nudges on links and buttons (use with the `group` class). */
+.nudge-r { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease; }
+.group:hover .nudge-r, .group:focus-visible .nudge-r { transform: translate(2px, -2px); }
+.nudge-x { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease; }
+.group:hover .nudge-x, .group:focus-visible .nudge-x { transform: translateX(3px); }
+.nudge-d { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease; }
+.group:hover .nudge-d, .group:focus-visible .nudge-d { transform: translateY(2px); }
+
+/* Soft ring around the case study play button, inviting a click. */
+@keyframes play-ring {
+  from { transform: scale(1); opacity: 0.45; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+.play-ring { animation: play-ring 2.2s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .enter, .play-ring { animation: none; }
+  .reveal-ready [data-reveal] { opacity: 1; transform: none; transition: none; }
+  .project-card, .project-card:hover { transform: none; }
+  .nudge-r, .nudge-x, .nudge-d { transition: none; }
+  .group:hover .nudge-r, .group:hover .nudge-x, .group:hover .nudge-d { transform: none; }
+}

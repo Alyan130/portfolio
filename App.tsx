@@ -146,7 +146,8 @@ const CaseStudyVideo: React.FC<{ src: string; title: string }> = ({ src, title }
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
             />
             <span className="absolute inset-0 bg-black/20 transition-colors group-hover:bg-black/10" />
-            <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#171717] shadow-lg transition-transform duration-200 group-hover:scale-105 group-focus-visible:ring-2 group-focus-visible:ring-white">
+            <span aria-hidden="true" className="play-ring absolute left-1/2 top-1/2 -ml-8 -mt-8 h-16 w-16 rounded-full border-2 border-white/70" />
+            <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#171717] shadow-lg transition-transform duration-200 group-hover:scale-110 group-focus-visible:ring-2 group-focus-visible:ring-white">
               <Play className="ml-0.5 h-6 w-6 fill-current" />
             </span>
           </button>
@@ -284,13 +285,13 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
         </header>
 
         {/* Section 1: Problem */}
-        <section id="problem" className="scroll-mt-20">
+        <section id="problem" {...reveal()} className="scroll-mt-20">
           <h2 className="medium-reader-h2 mb-3">1. What problem did {project.title} solve?</h2>
           <p className="medium-reader-body">{project.problem}</p>
         </section>
 
         {/* Section 2: How I built it */}
-        <section id="built" className="scroll-mt-20">
+        <section id="built" {...reveal()} className="scroll-mt-20">
           <h2 className="medium-reader-h2 mb-4">2. How I built it</h2>
           <ul className="flex flex-col gap-5">
             {project.whatIBuilt.map((feature, idx) => (
@@ -303,13 +304,13 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
         </section>
 
         {/* Section 3: Result */}
-        <section id="result" className="scroll-mt-20">
+        <section id="result" {...reveal()} className="scroll-mt-20">
           <h2 className="medium-reader-h2 mb-5">3. What was the result?</h2>
           <blockquote className="medium-reader-quote my-6">{project.outcome}</blockquote>
         </section>
 
         {/* Medium-style topic / tech stack pills */}
-        <div className={`flex flex-wrap gap-2 mt-12 pt-8 border-t ${borderClass}`}>
+        <div {...reveal()} className={`flex flex-wrap gap-2 mt-12 pt-8 border-t ${borderClass}`}>
           {project.techStack.map((tech) => (
             <span
               key={tech}
@@ -326,7 +327,7 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
 
         {/* Related Projects */}
         {related.length > 0 && (
-          <section id="related" className={`mt-12 pt-8 border-t ${borderClass} scroll-mt-20`}>
+          <section id="related" {...reveal()} className={`mt-12 pt-8 border-t ${borderClass} scroll-mt-20`}>
             <h2 className={`text-base font-semibold ${primaryTextClass} mb-4`}>
               More {CATEGORY_PLURAL[project.category]} case studies
             </h2>
@@ -341,7 +342,7 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
                   >
                     <span>{p.title}</span>
                     <ArrowUpRight
-                      className={`w-4 h-4 ${
+                      className={`nudge-r w-4 h-4 ${
                         isLight ? 'text-[#999999] group-hover:text-[#242424]' : 'text-[#6b6b6b] group-hover:text-[#f2f2f2]'
                       } transition-colors`}
                     />
@@ -388,7 +389,7 @@ const Timeline: React.FC = () => {
 
   return (
     <section>
-      <div className="flex items-center gap-4 mb-8">
+      <div {...reveal()} className="flex items-center gap-4 mb-8">
         <h2 className="medium-reader-h2 !mt-0 whitespace-nowrap">Experience / Education</h2>
         <div className="h-px flex-grow bg-border" />
       </div>
@@ -398,7 +399,7 @@ const Timeline: React.FC = () => {
         <span aria-hidden="true" className="absolute left-[5px] top-2 bottom-2 w-px bg-border" />
 
         {entries.map((entry, index) => (
-          <li key={index} className="relative pl-8 sm:pl-10 flex flex-col gap-4">
+          <li key={index} {...reveal()} className="relative pl-8 sm:pl-10 flex flex-col gap-4">
             <span
               aria-hidden="true"
               className="absolute left-0 top-2 w-[11px] h-[11px] rounded-full border border-zinc-500 bg-background"
@@ -572,17 +573,20 @@ const StackSlider: React.FC = () => {
  * handler — crawlers and AI bots follow hrefs, so this is what makes the case
  * study pages discoverable rather than orphaned.
  */
-const CompactProjectCard: React.FC<{ project: Project }> = ({ project }) => (
-  <Link
-    to={`/projects/${project.slug}`}
-    className="group relative block rounded-2xl overflow-hidden border border-border hover:border-zinc-600 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-  >
-    <ProjectCover slug={project.slug} title={project.title} />
-    <ArrowUpRight
-      aria-hidden="true"
-      className="absolute top-3 right-3 w-4 h-4 text-[#5e6168] group-hover:text-[#f2f1ee] transition-colors"
-    />
-  </Link>
+const CompactProjectCard: React.FC<{ project: Project; step?: number }> = ({ project, step = 0 }) => (
+  <div {...reveal(step)}>
+    <Link
+      to={`/projects/${project.slug}`}
+      className="project-card group relative block rounded-2xl overflow-hidden border border-border hover:border-zinc-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      <ProjectCover slug={project.slug} title={project.title} />
+      {/* Always visible (touch screens have no hover); fills in on hover. */}
+      <span className="card-cta absolute bottom-3 left-[7.5%] inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-[#c9cacd] backdrop-blur-sm">
+        View case study
+        <ArrowUpRight aria-hidden="true" className="nudge-r w-3 h-3" />
+      </span>
+    </Link>
+  </div>
 );
 
 const HOME_PROJECT_TITLES = [
@@ -679,7 +683,7 @@ const ContactForm: React.FC = () => {
         <button
           type="submit"
           disabled={status === 'sending'}
-          className="w-full bg-primary text-background font-semibold text-sm sm:text-base py-3.5 rounded-lg hover:opacity-90 active:scale-[0.98] transition-all disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
+          className="w-full bg-primary text-background font-semibold text-sm sm:text-base py-3.5 rounded-lg hover:opacity-90 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.98] transition-all disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
         >
           {status === 'sending' ? 'Sending…' : 'Send Message'}
         </button>
@@ -695,9 +699,83 @@ const ContactForm: React.FC = () => {
   );
 };
 
+/**
+ * Scroll reveal for every element marked `data-reveal` inside the page.
+ * Elements already on screen are marked shown before hiding is switched on,
+ * so nothing above the fold blinks out and back in; the rest fade up as they
+ * scroll into view. Also picks up elements added later (e.g. filtered cards).
+ *
+ * Uses a frame-throttled scroll check rather than IntersectionObserver, so a
+ * browser that never delivers observer callbacks can't leave content hidden.
+ */
+const useScrollReveal = (rootRef: React.RefObject<HTMLDivElement | null>) => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+
+    const pending = new Set<Element>();
+    const check = () => {
+      const line = window.innerHeight * 0.92;
+      pending.forEach((el) => {
+        if (el.getBoundingClientRect().top < line) {
+          el.setAttribute('data-in', '');
+          pending.delete(el);
+        }
+      });
+    };
+    const track = (el: Element) => {
+      if (!el.hasAttribute('data-in')) pending.add(el);
+    };
+
+    root.querySelectorAll('[data-reveal]').forEach(track);
+    check();
+    document.documentElement.classList.add('reveal-ready');
+
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        check();
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+
+    const mo = new MutationObserver((records) => {
+      for (const rec of records) {
+        rec.addedNodes.forEach((n) => {
+          if (!(n instanceof Element)) return;
+          if (n.matches('[data-reveal]')) track(n);
+          n.querySelectorAll('[data-reveal]').forEach(track);
+        });
+      }
+      check();
+    });
+    mo.observe(root, { childList: true, subtree: true });
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+      mo.disconnect();
+    };
+  }, [pathname, rootRef]);
+};
+
+/** Staggered reveal: `{...reveal(1)}` delays the fade by one step. */
+const reveal = (step = 0): Record<string, unknown> => ({
+  'data-reveal': '',
+  style: { ['--d' as string]: `${step * 80}ms` }
+});
+
 /** Shared page shell. Every route renders inside this. */
-const Layout: React.FC<{ children: React.ReactNode; showToggle?: boolean }> = ({ children, showToggle = true }) => (
-  <div className="min-h-screen bg-background text-primary selection:bg-zinc-800 selection:text-primary font-sans overflow-x-hidden">
+const Layout: React.FC<{ children: React.ReactNode; showToggle?: boolean }> = ({ children, showToggle = true }) => {
+  const rootRef = useRef<HTMLDivElement>(null);
+  useScrollReveal(rootRef);
+  return (
+  <div ref={rootRef} className="min-h-screen bg-background text-primary selection:bg-zinc-800 selection:text-primary font-sans overflow-x-hidden">
     {showToggle && (
       <div className="fixed top-3 right-3 sm:top-4 sm:right-5 z-50">
         <ThemeToggle className="bg-background/90 backdrop-blur-sm" />
@@ -705,7 +783,8 @@ const Layout: React.FC<{ children: React.ReactNode; showToggle?: boolean }> = ({
     )}
     {children}
   </div>
-);
+  );
+};
 
 /** Scrolls to top on every route change, matching the old manual scrollTo calls. */
 const ScrollToTop: React.FC = () => {
@@ -793,8 +872,8 @@ export const ProjectsPage: React.FC = () => {
         {/* Same grid and same card component as the home page, so cards are
             identical in size and layout across both views. */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {visibleProjects.map((project) => (
-            <CompactProjectCard key={project.slug} project={project} />
+          {visibleProjects.map((project, i) => (
+            <CompactProjectCard key={project.slug} project={project} step={i % 2} />
           ))}
         </div>
 
@@ -857,13 +936,13 @@ export const HomePage: React.FC = () => {
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
             <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-5">
               <div className="flex flex-col gap-1">
-                <h1 className="medium-reader-title">Alyan Ali</h1>
-                <p className="medium-reader-subtitle">AI Engineer</p>
-                <div className="flex items-center justify-center sm:justify-start gap-1.5 text-sm text-secondary mt-1">
+                <h1 className="medium-reader-title enter">Alyan Ali</h1>
+                <p className="medium-reader-subtitle enter" style={{ ['--d' as string]: '80ms' }}>AI Engineer</p>
+                <div className="enter flex items-center justify-center sm:justify-start gap-1.5 text-sm text-secondary mt-1" style={{ ['--d' as string]: '160ms' }}>
                   <MapPin className="w-4 h-4" />
                   <span>Karachi, Pakistan</span>
                 </div>
-                <div className="flex items-center justify-center sm:justify-start gap-2 mt-2">
+                <div className="enter flex items-center justify-center sm:justify-start gap-2 mt-2" style={{ ['--d' as string]: '220ms' }}>
                   <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
                   <span className="text-[10px] sm:text-xs text-green-500 font-medium bg-green-500/10 px-2.5 py-1 rounded-full uppercase tracking-wider">
                     Available for work
@@ -872,12 +951,12 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-row md:flex-col justify-center gap-3 shrink-0">
+            <div className="enter flex flex-row md:flex-col justify-center gap-3 shrink-0" style={{ ['--d' as string]: '280ms' }}>
               <button
                 onClick={scrollToContact}
                 className="flex flex-1 md:flex-none items-center justify-center md:justify-start gap-2 text-sm text-secondary hover:text-primary transition-colors group p-2 bg-zinc-900 md:bg-transparent border border-border md:border-none rounded-lg"
               >
-                <ArrowUpRight className="w-4 h-4" />
+                <ArrowUpRight className="nudge-r w-4 h-4" />
                 <span>Contact Me</span>
               </button>
               <a
@@ -885,15 +964,15 @@ export const HomePage: React.FC = () => {
                 download="alyan_ali_resume.pdf"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex flex-1 md:flex-none items-center justify-center md:justify-start gap-2 text-sm text-secondary hover:text-primary transition-colors p-2 bg-zinc-900 md:bg-transparent border border-border md:border-none rounded-lg"
+                className="group flex flex-1 md:flex-none items-center justify-center md:justify-start gap-2 text-sm text-secondary hover:text-primary transition-colors p-2 bg-zinc-900 md:bg-transparent border border-border md:border-none rounded-lg"
               >
-                <Download className="w-4 h-4" />
+                <Download className="nudge-d w-4 h-4" />
                 <span>Download Resume</span>
               </a>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm border-t border-border pt-6">
+          <div className="enter flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm border-t border-border pt-6" style={{ ['--d' as string]: '340ms' }}>
             <a
               href="mailto:alyankhi124@gmail.com"
               className="flex items-center gap-2 text-secondary hover:text-primary transition-colors p-1"
@@ -927,7 +1006,7 @@ export const HomePage: React.FC = () => {
         </header>
 
         {/* About Me */}
-        <section>
+        <section {...reveal()}>
           <h2 className="medium-reader-h2 !mt-0 mb-4">About me</h2>
           <div className="space-y-5">
             <p className="medium-reader-body">
@@ -944,19 +1023,19 @@ export const HomePage: React.FC = () => {
         {/* Projects */}
         {PROJECTS.length > 0 && (
           <section>
-            <div className="flex items-center justify-between mb-4">
+            <div {...reveal()} className="flex items-center justify-between mb-4">
               <h2 className="medium-reader-h2 !mt-0">My Recent Work</h2>
               <Link
                 to="/projects"
-                className="text-sm text-secondary hover:text-primary flex items-center gap-1 transition-colors p-1"
+                className="group text-sm text-secondary hover:text-primary flex items-center gap-1 transition-colors p-1"
               >
-                View all <ArrowUpRight className="w-4 h-4" />
+                View all <ArrowUpRight className="nudge-r w-4 h-4" />
               </Link>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {homeProjects.map((project) => (
-                <CompactProjectCard key={project.slug} project={project} />
+              {homeProjects.map((project, i) => (
+                <CompactProjectCard key={project.slug} project={project} step={i % 2} />
               ))}
             </div>
           </section>
@@ -967,16 +1046,16 @@ export const HomePage: React.FC = () => {
 
         {/* Stack */}
         {STACK.length > 0 && (
-          <section>
+          <section {...reveal()}>
             <StackSlider />
           </section>
         )}
 
         {/* Let's Talk */}
         <section id="lets-talk" className="scroll-mt-12 sm:scroll-mt-20">
-          <h2 className="medium-reader-h2 !mt-0 mb-8">Let's talk</h2>
+          <h2 {...reveal()} className="medium-reader-h2 !mt-0 mb-8">Let's talk</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-12">
-            <div className="space-y-6 sm:space-y-8">
+            <div {...reveal(1)} className="space-y-6 sm:space-y-8">
               <div>
                 <span className="text-xs text-tertiary block mb-1 uppercase tracking-wider">Local Time</span>
                 <p className="text-lg sm:text-xl font-medium text-primary">{currentTime}</p>
@@ -1027,7 +1106,9 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            <ContactForm />
+            <div {...reveal(2)}>
+              <ContactForm />
+            </div>
           </div>
         </section>
 
