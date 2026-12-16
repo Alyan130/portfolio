@@ -1,23 +1,122 @@
 @import "tailwindcss";
+@import "./covers.css";
 
 /* Theme previously declared inline via `tailwind.config` on the CDN build.
    In Tailwind v4 these become CSS variables and generate the same utilities
    (bg-background, bg-card, border-border, text-primary/secondary/tertiary). */
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, Cambria, "Times New Roman", Times, serif;
 
-  --color-background: #0a0a0a;
-  --color-card: #121212;
-  --color-border: #27272a;
-  --color-primary: #ffffff;
-  --color-secondary: #a1a1aa;
-  --color-tertiary: #52525b;
+  --color-background: #171717;
+  --color-card: #1f1f1f;
+  --color-border: #2e2e2e;
+  --color-primary: #f2f2f2;
+  --color-secondary: #a8a8a8;
+  --color-tertiary: #6b6b6b;
+}
+
+/* Light theme: same tokens, inverted. The zinc scale is flipped too, since
+   most components use zinc-* utilities directly. Toggled via data-theme on <html>. */
+html[data-theme='light'] {
+  color-scheme: light;
+  --color-background: #ffffff;
+  --color-card: #fafafa;
+  --color-border: #e6e6e6;
+  --color-primary: #242424;
+  --color-secondary: #6b6b6b;
+  --color-tertiary: #8a8a8a;
+  --color-zinc-100: #242424;
+  --color-zinc-200: #3a3a3a;
+  --color-zinc-300: #4a4a4a;
+  --color-zinc-400: #6b6b6b;
+  --color-zinc-500: #8a8a8a;
+  --color-zinc-600: #c4c4c4;
+  --color-zinc-700: #d4d4d4;
+  --color-zinc-800: #e6e6e6;
+  --color-zinc-900: #f2f2f2;
+  --color-zinc-950: #fafafa;
+  --color-green-400: #15803d;
+  --color-green-500: #16a34a;
+  --color-red-400: #b91c1c;
+}
+
+html {
+  color-scheme: dark;
 }
 
 body {
-  background-color: #0a0a0a;
-  color: #ffffff;
+  background-color: var(--color-background);
+  color: var(--color-primary);
+  transition: background-color 0.2s, color 0.2s;
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@layer base {
+  h1 {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 32px;
+    line-height: 38px;
+    letter-spacing: -0.014em;
+    color: var(--color-primary);
+  }
+
+  h2 {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 20px;
+    line-height: 24px;
+    letter-spacing: -0.016em;
+    color: var(--color-primary);
+  }
+
+  h3 {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    color: var(--color-primary);
+  }
+
+  p {
+    font-family: var(--font-serif);
+    font-size: 18px;
+    line-height: 28px;
+    letter-spacing: -0.003em;
+  }
+
+  blockquote {
+    font-family: var(--font-sans);
+    font-weight: 300;
+    font-size: 24px;
+    line-height: 34px;
+    letter-spacing: -0.009em;
+    color: var(--color-secondary);
+  }
+
+  @media (min-width: 728px) {
+    h1 {
+      font-size: 42px;
+      line-height: 52px;
+      letter-spacing: -0.011em;
+    }
+
+    h2 {
+      font-size: 24px;
+      line-height: 30px;
+    }
+
+    p {
+      font-size: 20px;
+      line-height: 32px;
+    }
+
+    blockquote {
+      font-size: 28px;
+      line-height: 40px;
+    }
+  }
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */
@@ -34,12 +133,182 @@ body {
   width: 6px;
 }
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: #121212;
+  background: var(--color-background);
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: var(--color-border);
   border-radius: 10px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #4a4a4a;
+}
+
+/* Medium-inspired case study reader (dark default + light mode) */
+.medium-reader {
+  --mr-bg: #171717;
+  --mr-text: #f2f2f2;
+  --mr-body: #e6e6e6;
+  --mr-muted: #a8a8a8;
+  --mr-border: #2e2e2e;
+  --mr-surface: #242424;
+  background-color: var(--mr-bg);
+  color: var(--mr-text);
+  min-height: 100vh;
+}
+
+.medium-reader.medium-reader-light,
+html[data-theme='light'] .medium-reader {
+  --mr-bg: #ffffff;
+  --mr-text: #242424;
+  --mr-body: #242424;
+  --mr-muted: #6b6b6b;
+  --mr-border: #e6e6e6;
+  --mr-surface: #f2f2f2;
+}
+
+.medium-reader-title {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  color: var(--mr-text);
+  font-size: 32px;
+  line-height: 38px;
+  letter-spacing: -0.014em;
+}
+
+.medium-reader-subtitle {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  color: var(--mr-muted);
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.medium-reader-h2 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  color: var(--mr-text);
+  font-size: 20px;
+  line-height: 24px;
+  letter-spacing: 0;
+  margin-top: 1.5em;
+}
+
+.medium-reader-body {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: var(--mr-body);
+  font-size: 18px;
+  line-height: 28px;
+  letter-spacing: -0.003em;
+}
+
+.medium-reader-quote {
+  font-family: var(--font-sans);
+  font-weight: 300;
+  color: var(--mr-muted);
+  font-size: 24px;
+  line-height: 34px;
+  letter-spacing: -0.009em;
+  padding-left: 24px;
+  border-left: 2px solid var(--mr-border);
+}
+
+@media (min-width: 728px) {
+  .medium-reader-title {
+    font-size: 42px;
+    line-height: 52px;
+    letter-spacing: -0.011em;
+  }
+
+  .medium-reader-subtitle {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .medium-reader-h2 {
+    font-size: 24px;
+    line-height: 30px;
+    letter-spacing: -0.016em;
+    margin-top: 1.95em;
+  }
+
+  .medium-reader-body {
+    font-size: 20px;
+    line-height: 32px;
+    letter-spacing: -0.003em;
+  }
+
+  .medium-reader-quote {
+    font-size: 28px;
+    line-height: 40px;
+    padding-left: 30px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion: light entrance + hover transitions. All off for reduced motion. */
+/* ------------------------------------------------------------------ */
+
+/* Hero entrance on page load. Pure CSS, so it also runs on prerendered HTML. */
+@keyframes enter-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.enter {
+  animation: enter-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* Scroll reveal. Elements only hide once the script is running
+   (html.reveal-ready), so the page never depends on JS to be readable. */
+.reveal-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--d, 0ms);
+}
+.reveal-ready [data-reveal][data-in] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Project card: lift on hover, CTA pill fills in, arrow nudges. */
+.project-card {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.project-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55);
+}
+.card-cta {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+.project-card:hover .card-cta,
+.project-card:focus-visible .card-cta {
+  background-color: #f2f1ee;
+  border-color: #f2f1ee;
+  color: #0b0c0e;
+}
+
+/* Little icon nudges on links and buttons (use with the `group` class). */
+.nudge-r { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease; }
+.group:hover .nudge-r, .group:focus-visible .nudge-r { transform: translate(2px, -2px); }
+.nudge-x { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease; }
+.group:hover .nudge-x, .group:focus-visible .nudge-x { transform: translateX(3px); }
+.nudge-d { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease; }
+.group:hover .nudge-d, .group:focus-visible .nudge-d { transform: translateY(2px); }
+
+/* Soft ring around the case study play button, inviting a click. */
+@keyframes play-ring {
+  from { transform: scale(1); opacity: 0.45; }
+  to { transform: scale(1.6); opacity: 0; }
+}
+.play-ring { animation: play-ring 2.2s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .enter, .play-ring { animation: none; }
+  .reveal-ready [data-reveal] { opacity: 1; transform: none; transition: none; }
+  .project-card, .project-card:hover { transform: none; }
+  .nudge-r, .nudge-x, .nudge-d { transition: none; }
+  .group:hover .nudge-r, .group:hover .nudge-x, .group:hover .nudge-d { transform: none; }
 }
