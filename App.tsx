@@ -24,7 +24,8 @@ import {
   ARTICLES 
 } from './constants';
 import { Routes, Route, Link, useParams, useLocation } from 'react-router-dom';
-import { Project, StackTool } from './types';
+import { Project, StackTool, CaseStudy as CaseStudyData } from './types';
+import { CASE_STUDIES } from './caseStudies';
 import { BRAND } from './utils/brandIcons';
 import { SOCIAL_PROFILES } from './config';
 import ProjectCover from './ProjectCover';
@@ -160,6 +161,82 @@ const CaseStudyVideo: React.FC<{ src: string; title: string }> = ({ src, title }
   );
 };
 
+/** Paragraphs in the reader's body style. */
+const Paragraphs: React.FC<{ items: string[] }> = ({ items }) => (
+  <div className="flex flex-col gap-5">
+    {items.map((text, i) => (
+      <p key={i} className="medium-reader-body">{text}</p>
+    ))}
+  </div>
+);
+
+const subheadClass = 'font-sans font-semibold text-[18px] sm:text-[20px] leading-7 text-[var(--mr-text)] mt-8 mb-3';
+
+/**
+ * Long-form case study body: problem -> goal -> build -> decisions (each with
+ * its trade-off) -> what broke / what I learned -> results -> what's next.
+ * Section ids match the table of contents in CaseStudy.
+ */
+const CaseStudyBody: React.FC<{ study: CaseStudyData }> = ({ study }) => (
+  <>
+    <section id="problem" {...reveal()} className="scroll-mt-20">
+      <h2 className="medium-reader-h2 mb-4">1. The problem</h2>
+      <Paragraphs items={study.problem} />
+    </section>
+
+    <section id="goal" {...reveal()} className="scroll-mt-20">
+      <h2 className="medium-reader-h2 mb-4">2. What the system had to do</h2>
+      <Paragraphs items={study.goal} />
+    </section>
+
+    <section id="built" {...reveal()} className="scroll-mt-20">
+      <h2 className="medium-reader-h2 mb-4">3. How I built it</h2>
+      {study.build.map((part, i) => (
+        <div key={i}>
+          {part.title && <h3 className={subheadClass}>{part.title}</h3>}
+          <Paragraphs items={part.body} />
+        </div>
+      ))}
+    </section>
+
+    <section id="decisions" {...reveal()} className="scroll-mt-20">
+      <h2 className="medium-reader-h2 mb-2">
+        4. {study.decisions.length === 3 ? 'Three key decisions' : 'Key decisions'}
+      </h2>
+      {study.decisions.map((decision, i) => (
+        <div key={decision.title}>
+          <h3 className={subheadClass}>
+            {i + 1}. {decision.title}
+          </h3>
+          <Paragraphs items={decision.body} />
+          <p className="medium-reader-body mt-5 pl-5 border-l-2 border-[var(--mr-border)]">
+            <strong className="font-sans font-semibold text-[var(--mr-text)]">Trade-off: </strong>
+            {decision.tradeoff}
+          </p>
+        </div>
+      ))}
+    </section>
+
+    <section id="lesson" {...reveal()} className="scroll-mt-20">
+      <h2 className="medium-reader-h2 mb-4">5. {study.lesson.heading}</h2>
+      <Paragraphs items={study.lesson.body} />
+      {study.lesson.takeaway && (
+        <blockquote className="medium-reader-quote my-8">{study.lesson.takeaway}</blockquote>
+      )}
+    </section>
+
+    <section id="result" {...reveal()} className="scroll-mt-20">
+      <h2 className="medium-reader-h2 mb-4">6. Results</h2>
+      <Paragraphs items={study.results} />
+    </section>
+
+    <section id="next" {...reveal()} className="scroll-mt-20">
+      <h2 className="medium-reader-h2 mb-4">7. What I’d improve next</h2>
+      <Paragraphs items={study.next} />
+    </section>
+  </>
+);
+
 /**
  * Full-page case study for a single project.
  *
@@ -180,9 +257,29 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
   const { theme } = useTheme();
   const isLight = theme === 'light';
   const [activeSection, setActiveSection] = useState('problem');
+  const study = CASE_STUDIES[project.slug];
+
+  const tocSections = [
+    { id: 'problem', label: 'The Problem' },
+    ...(study
+      ? [
+          { id: 'goal', label: 'The Goal' },
+          { id: 'built', label: 'How I Built It' },
+          { id: 'decisions', label: 'Key Decisions' },
+          { id: 'lesson', label: study.lesson.heading },
+          { id: 'result', label: 'Results' },
+          { id: 'next', label: 'What’s Next' },
+        ]
+      : [
+          { id: 'built', label: 'How I Built It' },
+          { id: 'result', label: 'The Result' },
+        ]),
+    ...(related.length > 0 ? [{ id: 'related', label: 'Related' }] : []),
+  ];
+  const sectionKey = tocSections.map((s) => s.id).join(',');
 
   useEffect(() => {
-    const sectionIds = ['problem', 'built', 'result', ...(related.length > 0 ? ['related'] : [])];
+    const sectionIds = sectionKey.split(',');
     const handleScroll = () => {
       const scrollY = window.scrollY + 180;
       for (let i = sectionIds.length - 1; i >= 0; i--) {
@@ -195,14 +292,7 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [related.length]);
-
-  const tocSections = [
-    { id: 'problem', label: 'The Problem' },
-    { id: 'built', label: 'How I Built It' },
-    { id: 'result', label: 'The Result' },
-    ...(related.length > 0 ? [{ id: 'related', label: 'Related' }] : []),
-  ];
+  }, [sectionKey]);
 
   const borderClass = isLight ? 'border-[#e6e6e6]' : 'border-[#2e2e2e]';
   const mutedTextClass = isLight ? 'text-[#6b6b6b]' : 'text-[#a8a8a8]';
@@ -275,15 +365,35 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
 
           <h1 className="medium-reader-title mb-3">{project.title}</h1>
 
-          {/* Citable summary / Medium subtitle */}
-          <p className="medium-reader-subtitle">
-            {project.title} is {article(CATEGORY_PHRASE[project.category])} {CATEGORY_PHRASE[project.category]} built using{' '}
-            {listPhrase(project.techStack)}.
-          </p>
+          {study ? (
+            <>
+              <p className="medium-reader-subtitle">{study.headline}</p>
+              <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 font-sans text-[15px] leading-6">
+                {[
+                  ['Role', study.role],
+                  ['Client', study.client],
+                  ...(study.timeline ? [['Timeline', study.timeline]] : []),
+                  ['Stack', project.techStack.join(', ')],
+                ].map(([label, value]) => (
+                  <React.Fragment key={label}>
+                    <dt className={mutedTextClass}>{label}</dt>
+                    <dd className={primaryTextClass}>{value}</dd>
+                  </React.Fragment>
+                ))}
+              </dl>
+            </>
+          ) : (
+            /* Citable summary / Medium subtitle */
+            <p className="medium-reader-subtitle">
+              {project.title} is {article(CATEGORY_PHRASE[project.category])} {CATEGORY_PHRASE[project.category]} built using{' '}
+              {listPhrase(project.techStack)}.
+            </p>
+          )}
 
           {project.video && <CaseStudyVideo src={project.video} title={project.title} />}
         </header>
 
+        {study ? <CaseStudyBody study={study} /> : <>
         {/* Section 1: Problem */}
         <section id="problem" {...reveal()} className="scroll-mt-20">
           <h2 className="medium-reader-h2 mb-3">1. What problem did {project.title} solve?</h2>
@@ -308,6 +418,7 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
           <h2 className="medium-reader-h2 mb-5">3. What was the result?</h2>
           <blockquote className="medium-reader-quote my-6">{project.outcome}</blockquote>
         </section>
+        </>}
 
         {/* Medium-style topic / tech stack pills */}
         <div {...reveal()} className={`flex flex-wrap gap-2 mt-12 pt-8 border-t ${borderClass}`}>
@@ -590,7 +701,7 @@ const CompactProjectCard: React.FC<{ project: Project; step?: number }> = ({ pro
 );
 
 const HOME_PROJECT_TITLES = [
-  "Medicare Data Pipeline",
+  "RevOps Agent Organization",
   "Multi-tenant Podcast Content System",
   "Logistics Operations System",
   "AI Maintenance Dispatcher"
@@ -828,7 +939,7 @@ type Filter = 'All' | Project['category'];
 
 export const ProjectsPage: React.FC = () => {
   // Defaults to 'All' deliberately: the prerendered HTML for this page then
-  // contains a link to every case study, so crawlers can reach all 12 from
+  // contains a link to every case study, so crawlers can reach all 13 from
   // here rather than only the projects in one preselected tab.
   const [filter, setFilter] = useState<Filter>('All');
 

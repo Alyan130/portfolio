@@ -16,6 +16,21 @@ import { Project, Experience, Education, Certification, StackGroup, Award, Recom
 
 export const PROJECTS: Project[] = [
   {
+    title: "RevOps Agent Organization",
+    slug: "revops-agent-organization",
+    category: "AI System",
+    link: "#",
+    problem: "A self-storage business with four sites had its payments, move-ins, calls, ads, and documents spread across different platforms. The team spent around 20 hours a week collecting reports and still missed customer opportunities.",
+    whatIBuilt: [
+      "A private Business Brain built on the LLM wiki approach, updated daily",
+      "An agent organization with a CRO agent leading Communication, Analytics, and RevOps agents",
+      "Custom MCP tools with scoped tool profiles, retries, and human approval",
+      "Production deployment on a private VPS with auto-restarts and full tracing"
+    ],
+    outcome: "Replaced around 20 hours of weekly manual reporting with one plain-language weekly insights report, and now reviews and scores around 70 customer calls, texts, and emails every week.",
+    techStack: ["Paperclip", "MCP", "LLM Wiki", "Private VPS", "Observability"]
+  },
+  {
     title: "Job Scraping System",
     slug: "linkedin-job-scraping-system",
     category: "Business Automation",
