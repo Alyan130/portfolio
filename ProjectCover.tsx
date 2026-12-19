@@ -463,6 +463,43 @@ const Dispatch: React.FC = () => {
   );
 };
 
+/** Agent org chart: CRO on top, three agents report in, weekly report out. */
+const OrgChart: React.FC = () => {
+  const agents: [number, string][] = [[0, 'COMMS'], [180, 'ANALYTICS'], [360, 'REVOPS']];
+  return (
+    <g>
+      <g {...pop(4)}>
+        <rect x={130} y={30} width={260} height={110} rx={20} className="cv-ink" />
+        <circle cx={182} cy={85} r={22} className="cv-dark" />
+        <text x={296} y={96} fontSize={30} textAnchor="middle" className="cv-dark sans">CRO</text>
+      </g>
+      <line x1={260} y1={140} x2={260} y2={190} pathLength={1} {...cx(draw(12), 'cv-line cv-draw')} />
+      <line x1={80} y1={190} x2={440} y2={190} pathLength={1} {...cx(draw(16), 'cv-line cv-draw')} />
+      {agents.map(([x, label], i) => (
+        <g key={label}>
+          <line x1={x + 80} y1={190} x2={x + 80} y2={230} pathLength={1} {...cx(draw(20 + i * 2), 'cv-line cv-draw')} />
+          <g {...pop(24 + i * 6)}>
+            <rect x={x} y={230} width={160} height={150} rx={18} className="cv-panel" />
+            <circle cx={x + 80} cy={280} r={20} className="cv-panel2" />
+            <circle cx={x + 80} cy={280} r={8} className="cv-bar" />
+            <text x={x + 80} y={340} fontSize={20} textAnchor="middle" className="cv-muted sans">{label}</text>
+          </g>
+        </g>
+      ))}
+      <g {...pop(52)}>
+        <rect x={0} y={420} width={520} height={230} rx={20} className="cv-panel" />
+        <rect x={32} y={452} width={170} height={16} rx={8} className="cv-bar" />
+        {[0, 1, 2].map((i) => (
+          <rect key={i} x={32} y={496 + i * 36} width={[400, 330, 370][i]} height={12} rx={6} {...cx(grow(58 + i * 4), 'cv-bar2')} />
+        ))}
+        <g {...pop(72)}>
+          <Pill x={330} y={444} w={160} label="weekly" size={24} solid />
+        </g>
+      </g>
+    </g>
+  );
+};
+
 /* ------------------------------------------------------------------ */
 /* data                                                                */
 /* ------------------------------------------------------------------ */
@@ -470,6 +507,7 @@ const Dispatch: React.FC = () => {
 type Cover = { dim: string; ink: string; sub: string; Scene: React.FC };
 
 const COVERS: Record<string, Cover> = {
+  'revops-agent-organization': { dim: 'RevOps Agent', ink: 'Organization', sub: 'Four sites, one business brain', Scene: OrgChart },
   'linkedin-job-scraping-system': { dim: 'Job Scraping', ink: 'System', sub: 'Only the jobs worth applying to', Scene: JobScan },
   'ai-social-media-auto-posting': { dim: 'Auto', ink: 'Posting', sub: 'One idea, posted everywhere', Scene: AutoPost },
   'outbound-lead-qualifier-voice-agent': { dim: 'Lead Qualifier', ink: 'Agent', sub: 'Every lead called in seconds', Scene: VoiceQualify },

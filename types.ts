@@ -22,6 +22,40 @@ export interface Project {
   techStack: string[];
 }
 
+/** One key decision in a case study: what I chose and why, then what it cost. */
+export interface CaseStudyDecision {
+  title: string;
+  body: string[];
+  tradeoff: string;
+}
+
+/** A titled block of paragraphs, e.g. one build phase. */
+export interface CaseStudyPart {
+  title?: string;
+  body: string[];
+}
+
+/**
+ * Long-form case study, keyed by project slug in caseStudies.ts.
+ * Follows: problem -> goal -> how I built it -> key decisions (with
+ * trade-offs) -> what broke / what I learned -> results -> what's next.
+ * Every string array is a list of paragraphs.
+ */
+export interface CaseStudy {
+  /** The hook under the project title, naming the hard part. */
+  headline: string;
+  role: string;
+  client: string;
+  timeline?: string;
+  problem: string[];
+  goal: string[];
+  build: CaseStudyPart[];
+  decisions: CaseStudyDecision[];
+  lesson: { heading: string; body: string[]; takeaway?: string };
+  results: string[];
+  next: string[];
+}
+
 export interface Experience {
   company: string;
   role: string;

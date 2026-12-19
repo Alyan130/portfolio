@@ -110,7 +110,7 @@ const homeMeta = (): RouteMeta => ({
   path: '/',
   title: `${AUTHOR_NAME} — ${AUTHOR_ROLE} & Automation Specialist | Karachi`,
   description:
-    'AI Engineer building agentic AI systems, voice agents, and automation pipelines with n8n, LangGraph, VAPI and Next.js. 12 shipped client projects.',
+    'AI Engineer building agentic AI systems, voice agents, and automation pipelines with n8n, LangGraph, VAPI and Next.js. 13 shipped client projects.',
   canonical: `${SITE_URL}/`,
   ogType: 'profile',
   jsonLd: [
